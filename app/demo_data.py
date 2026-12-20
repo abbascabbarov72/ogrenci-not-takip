@@ -20,7 +20,8 @@ from app.services.message_service import MessageService
 from app.services.student_service import StudentService
 
 DEMO_FLAG = "demo"
-DEMO_PASSWORD = "1234"
+# Bilerek basit: yalnızca ayrı demo veritabanında kullanılır.
+DEMO_PASSWORD = "1234"  # nosec B105
 TEACHER_PASSWORD = DEMO_PASSWORD
 STUDENT_PASSWORD = DEMO_PASSWORD
 
@@ -128,7 +129,8 @@ def load_demo_data(db: Database) -> int:
             "Demo verileri yalnızca boş, ayrı bir veritabanına yüklenebilir "
             "(örn. data/demo.db). Bu veritabanında kayıtlı veriler var."
         )
-    rng = random.Random(2026)
+    # Tekrarlanabilir demo verisi içindir, kriptografik amaçlı değildir.
+    rng = random.Random(2026)  # nosec B311
     teachers = _demo_teachers(db)
     courses = _demo_courses(db, teachers)
     accounts, students = _demo_students(db)
@@ -237,7 +239,7 @@ def _demo_attendance(db) -> int:
     """İlk 10 haftanın yoklaması. Ayrı bir rastgele üreteç kullanılır; böylece
     diğer demo verileri (notlar, mesajlar) değişmez. Her dersin son kayıtlı
     öğrencisi örnek olsun diye devamsızlık sınırını aşar."""
-    rng = random.Random(14)
+    rng = random.Random(14)  # nosec B311
     rows = []
     enrollments = db.query(
         "SELECT student_id, course_id FROM enrollments ORDER BY course_id, student_id")

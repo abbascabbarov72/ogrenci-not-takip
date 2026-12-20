@@ -1,7 +1,8 @@
 """Rapor önizleme ve PDF/CSV dışa aktarma sekmesi."""
 
 import os
-import subprocess
+import shutil
+import subprocess  # nosec B404
 import sys
 import tkinter as tk
 from datetime import date
@@ -205,11 +206,15 @@ class ReportsTab(ttk.Frame):
         folder.mkdir(parents=True, exist_ok=True)
         try:
             if sys.platform.startswith("win"):
-                os.startfile(str(folder))  # pylint: disable=no-member  # yalnızca Windows
-            elif sys.platform == "darwin":
-                subprocess.Popen(["open", str(folder)])  # pylint: disable=consider-using-with
-            else:
-                subprocess.Popen(["xdg-open", str(folder)])  # pylint: disable=consider-using-with
+                os.startfile(str(folder))  # pylint: disable=no-member  # nosec B606
+                return
+            # Komut tam yoluyla çağrılır; argüman uygulamanın kendi çıktı klasörüdür
+            # (kullanıcı girdisi değil) ve kabuk (shell) kullanılmaz.
+            opener = shutil.which("open" if sys.platform == "darwin" else "xdg-open")
+            if opener is None:
+                raise OSError("Klasörü açacak bir program bulunamadı.")
+            # pylint: disable-next=consider-using-with
+            subprocess.Popen([opener, str(folder)])  # nosec B603
         except OSError as exc:
             show_error(self, exc, "Klasör açılamadı")
 

@@ -355,18 +355,20 @@ class GradeService:
 
     def teacher_stats(self, teacher_id) -> dict:
         """Öğretmenin derslerine göre hesaplanan sayılar (ana sayfa kartları)."""
-        scope = "(c.teacher_id = ? OR c.teacher_id IS NULL)"
+        # Sorgular sabit metindir; kullanıcı değeri yalnızca ? parametresiyle gider.
         courses = self.db.query_one(
-            f"SELECT COUNT(*) AS total FROM courses c WHERE {scope}", (teacher_id,)
+            "SELECT COUNT(*) AS total FROM courses c "
+            "WHERE c.teacher_id = ? OR c.teacher_id IS NULL",
+            (teacher_id,),
         )["total"]
         students = self.db.query(
-            f"SELECT DISTINCT e.student_id FROM enrollments e JOIN courses c "
-            f"ON c.id = e.course_id WHERE {scope}",
+            "SELECT DISTINCT e.student_id FROM enrollments e JOIN courses c "
+            "ON c.id = e.course_id WHERE c.teacher_id = ? OR c.teacher_id IS NULL",
             (teacher_id,),
         )
         grades = self.db.query_one(
-            f"SELECT COUNT(*) AS total FROM grades g JOIN courses c ON c.id = g.course_id "
-            f"WHERE {scope}",
+            "SELECT COUNT(*) AS total FROM grades g JOIN courses c ON c.id = g.course_id "
+            "WHERE c.teacher_id = ? OR c.teacher_id IS NULL",
             (teacher_id,),
         )["total"]
         gpas = [self.student_report(r["student_id"]).gpa for r in students]

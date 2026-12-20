@@ -52,7 +52,7 @@ Tkinter Python ile birlikte gelir. Linux'ta gerekirse `sudo apt install python3-
 
 - **İlk kurulum:** Gerçek veritabanında hiç öğretmen yoksa ilk öğretmen hesabı oluşturulur.
   Şifre en az 8 karakter olmalı, harf ve rakam içermelidir.
-- **Giriş türü:** Üstten **Öğretmen**, **Öğrenci** veya **Öğrenci İşleri** seçilir. Hesap
+- **Kullanıcı Grubu:** Üstten **Öğrenci**, **Öğretmen** veya **Öğrenci İşleri** seçilir. Hesap
   başka bir türdeyse sistem hangi türü seçmeniz gerektiğini söyler. Caps Lock açıksa
   şifre alanının altında uyarı çıkar.
 - **Demo:** `--demo` ile açıldığında hesaplar giriş ekranında listelenir

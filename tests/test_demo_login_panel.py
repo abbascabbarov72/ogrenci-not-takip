@@ -62,7 +62,9 @@ def test_accounts_in_project_demo_db_log_in(tmp_path):
     database = Database(copy)
     try:
         accounts = demo_accounts(database)
-        assert {a.role for a in accounts} == {"teacher", "student"}
+        # Eski (sürüm 2.0) demo dosyasında Öğrenci İşleri hesabı olmayabilir.
+        assert {"teacher", "student"} <= {a.role for a in accounts} <= {
+            "teacher", "student", "registrar"}
         assert 1 <= sum(a.role == "teacher" for a in accounts) <= 4
         assert 1 <= sum(a.role == "student" for a in accounts) <= 5
         _assert_all_log_in(database, accounts)
@@ -132,7 +134,7 @@ def test_panel_click_fills_fields_and_enter_logs_in(tmp_path, demo_path):
         view = window.login_view
         panel = view.demo_panel
         assert panel is not None
-        assert list(panel.rows) == [a.username for a in demo_accounts(window.db)]
+        assert sorted(panel.rows) == sorted(a.username for a in demo_accounts(window.db))
         for username, role in (("ogretmen1", "teacher"), ("ogrenci3", "student")):
             panel.pick(panel.rows[username].account)
             assert view.username.get() == username

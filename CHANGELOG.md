@@ -11,7 +11,7 @@ sürüm numaraları [Semantic Versioning](https://semver.org/lang/tr/) kurallar�
   sil; öğrencisi olan bölüm silinemez), ders tanımlama ve raporlar. Not ve yoklama
   girişi öğretmende kalır. Şema sürüm 5 (`users.role` artık `registrar` de alır,
   `departments` tablosu). Demo hesabı: `ogrenciisleri` / `1234`.
-- **Yeni giriş sayfası:** Öğretmen / Öğrenci / Öğrenci İşleri giriş türü seçimi, seçilen
+- **Yeni giriş sayfası:** "Kullanıcı Grubu" seçimi (Öğrenci / Öğretmen / Öğrenci İşleri), seçilen
   türe göre yardım metni, yanlış türle girişte yol gösteren uyarı, Caps Lock uyarısı ve
   üç rolü tanıtan sol panel.
 - **Dönem bazlı filtreleme ve dönem sonu kapanışı (#14):** not ekranında dönem seçimi,

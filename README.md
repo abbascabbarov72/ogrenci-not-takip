@@ -18,7 +18,7 @@ olmak üzere iki rol görünümü sunar.
 
 ## Özellikler
 
-- **Rol görünümleri:** giriş ekranında Öğretmen / Öğrenci / Öğrenci İşleri seçimi; üst menülü
+- **Rol görünümleri:** giriş ekranında "Kullanıcı Grubu" seçimi (Öğrenci / Öğretmen / Öğrenci İşleri); üst menülü
   öğretmen paneli, sol kenar çubuklu öğrenci portalı ve Öğrenci İşleri paneli.
 - **Öğrenci İşleri (v2.1):** öğrenci ekleme/silme/düzenleme, bölüm tanımlama (Bölümler ekranı),
   ders tanımlama ve raporlar; not ve yoklama girişi öğretmende kalır.

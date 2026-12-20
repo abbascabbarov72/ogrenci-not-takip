@@ -11,7 +11,7 @@ from app.demo_data import DemoAccount, demo_accounts
 from app.ui.dialogs import PASSWORD_HINT
 from app.ui.forms import Form, FormField, handle_errors
 from app.ui.theme import (FONT_LABEL, FONT_SMALL, MONO_FAMILY, MUTED, NAVY, NAVY_CONTAINER,
-                          OUTLINE, SURFACE, SURFACE_HIGH, SURFACE_LOW, TEXT, WARNING,
+                          OUTLINE, SURFACE_HIGH, SURFACE_LOW, TEXT, WARNING,
                           WARNING_CONTAINER)
 
 HERO_WIDTH = 460
@@ -19,16 +19,16 @@ CAPS_LOCK = 0x0002  # Tk olay durumu: Caps Lock açık
 
 # Giriş türleri: (rol, başlık, kısa açıklama, kullanıcı adı ipucu)
 ROLES = (
-    ("teacher", "Öğretmen", "Not ve yoklama",
-     "Kullanıcı adınızı ve şifrenizi girin."),
     ("student", "Öğrenci", "Notlarım",
      "Kullanıcı adınız genellikle öğrenci numaranızdır."),
+    ("teacher", "Öğretmen", "Not ve yoklama",
+     "Kullanıcı adınızı ve şifrenizi girin."),
     ("registrar", "Öğrenci İşleri", "Kayıt işlemleri",
      "Öğrenci İşleri personeli hesabıyla giriş yapın."),
 )
 ROLE_INFO = (
-    ("Öğretmen", "Ders, not, devamsızlık ve döküm işlemlerini yürütür."),
     ("Öğrenci", "Notlarını, ortalamasını ve devamsızlığını izler."),
+    ("Öğretmen", "Ders, not, devamsızlık ve döküm işlemlerini yürütür."),
     ("Öğrenci İşleri", "Öğrenci, bölüm ve ders kayıtlarını yönetir."),
 )
 ROW_FONT = (MONO_FAMILY, 9)  # kullanıcı adı / şifre: karakterler net ayırt edilsin
@@ -79,28 +79,28 @@ def _card(parent: tk.Misc, height: int | None) -> ttk.Frame:
 
 
 class RoleSelector(tk.Frame):
-    """Giriş türü seçimi: üç yan yana kart. Seçili kart lacivert görünür."""
+    """"Kullanıcı Grubu" seçimi: bitişik üç düğme (segment). Seçili olan lacivert."""
+
+    SEGMENT_FONT = ("Segoe UI", 11, "bold")
+    IDLE = "#C5C8D4"      # seçili olmayan segment
+    IDLE_HOVER = "#B4B8C7"
 
     def __init__(self, parent, variable: tk.StringVar, on_change):
-        super().__init__(parent, background=SURFACE)
+        super().__init__(parent, background=self.IDLE)
         self.variable = variable
         self.on_change = on_change
-        self.cards: dict[str, tuple[tk.Frame, list[tk.Label]]] = {}
-        for column, (role, title, hint, _) in enumerate(ROLES):
+        self.cards: dict[str, tk.Label] = {}
+        for column, (role, title, _hint, _) in enumerate(ROLES):
             self.columnconfigure(column, weight=1, uniform="role")
-            card = tk.Frame(self, background=SURFACE_LOW, cursor="hand2",
-                            highlightthickness=1, highlightbackground=OUTLINE)
-            card.grid(row=0, column=column, sticky="nsew",
-                      padx=(0, 6) if column < len(ROLES) - 1 else 0)
-            labels = [
-                tk.Label(card, text=title, font=FONT_LABEL, anchor="w", cursor="hand2"),
-                tk.Label(card, text=hint, font=FONT_SMALL, anchor="w", cursor="hand2"),
-            ]
-            labels[0].pack(anchor="w", padx=10, pady=(8, 0))
-            labels[1].pack(anchor="w", padx=10, pady=(0, 8))
-            for widget in (card, *labels):
-                widget.bind("<Button-1>", lambda _e, r=role: self.select(r))
-            self.cards[role] = (card, labels)
+            segment = tk.Label(self, text=title, font=self.SEGMENT_FONT, cursor="hand2",
+                               pady=12, takefocus=1)
+            segment.grid(row=0, column=column, sticky="nsew")
+            segment.bind("<Button-1>", lambda _e, r=role: self.select(r))
+            segment.bind("<Return>", lambda _e, r=role: self.select(r))
+            segment.bind("<space>", lambda _e, r=role: self.select(r))
+            segment.bind("<Enter>", lambda _e, r=role: self._hover(r, True))
+            segment.bind("<Leave>", lambda _e, r=role: self._hover(r, False))
+            self.cards[role] = segment
         self.paint()
 
     def select(self, role: str) -> None:
@@ -108,17 +108,16 @@ class RoleSelector(tk.Frame):
         self.paint()
         self.on_change()
 
+    def _hover(self, role: str, inside: bool) -> None:
+        if role != self.variable.get():
+            self.cards[role].configure(background=self.IDLE_HOVER if inside else self.IDLE)
+
     def paint(self) -> None:
         current = self.variable.get()
-        for role, (card, labels) in self.cards.items():
+        for role, segment in self.cards.items():
             active = role == current
-            background = NAVY if active else SURFACE_LOW
-            card.configure(background=background,
-                           highlightbackground=NAVY if active else OUTLINE)
-            labels[0].configure(background=background,
-                                foreground="#ffffff" if active else TEXT)
-            labels[1].configure(background=background,
-                                foreground="#D6DDFF" if active else MUTED)
+            segment.configure(background=NAVY if active else self.IDLE,
+                              foreground="#ffffff" if active else "#2E3347")
 
 
 class LoginView(ttk.Frame):
@@ -130,15 +129,15 @@ class LoginView(ttk.Frame):
         self.username = tk.StringVar()
         self.password = tk.StringVar()
         self.show_password = tk.BooleanVar(value=False)
-        self.role = tk.StringVar(value="teacher")
+        self.role = tk.StringVar(value=ROLES[0][0])
         self.hint = tk.StringVar()
         _hero(self)
         accounts = _panel_accounts(app)
         card = _card(self, None if accounts else 500)
         ttk.Label(card, text="Sisteme Giriş", style="SectionCard.TLabel").grid(
             row=0, column=0, columnspan=2, sticky="w")
-        ttk.Label(card, text="Giriş türünü seçin.", style="CardMuted.TLabel").grid(
-            row=1, column=0, columnspan=2, sticky="w", pady=(2, 8))
+        ttk.Label(card, text="Kullanıcı Grubu", style="CardField.TLabel").grid(
+            row=1, column=0, columnspan=2, sticky="w", pady=(12, 6))
         self.role_selector = RoleSelector(card, self.role, self._role_changed)
         self.role_selector.grid(row=2, column=0, columnspan=2, sticky="ew")
         ttk.Label(card, textvariable=self.hint, style="CardMuted.TLabel", wraplength=370,
@@ -296,7 +295,7 @@ class DemoPanel(tk.Frame):
                  font=FONT_SMALL, foreground=MUTED, background=SURFACE_LOW, anchor="w",
                  wraplength=340, justify="left").grid(row=1, column=0, columnspan=2,
                                                       sticky="w", pady=(0, 6))
-        groups = (("teacher", "Öğretmenler", 2, 0), ("student", "Öğrenciler", 2, 1),
+        groups = (("student", "Öğrenciler", 2, 0), ("teacher", "Öğretmenler", 2, 1),
                   ("registrar", "Öğrenci İşleri", 3, 0))
         for role, title, grid_row, column in groups:
             members = [a for a in accounts if a.role == role]

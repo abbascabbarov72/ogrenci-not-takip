@@ -76,6 +76,7 @@ def capture_tab(name: str, filename: str) -> Path | None:
         "ogrenciler": "students",
         "dersler": "courses",
         "notlar": "grades",
+        "devamsizlik": "attendance",
         "not_dokumu": "report",
         "mesajlar": "messages",
     }
@@ -319,6 +320,7 @@ def main() -> int:
         ("ogrenciler", "ekran-ogrenciler.png"),
         ("dersler", "ekran-dersler.png"),
         ("notlar", "ekran-notlar.png"),
+        ("devamsizlik", "ekran-devamsizlik.png"),
         ("raporlar", "ekran-raporlar.png"),
         ("not_dokumu", "ekran-not-dokumu.png"),
         ("mesajlar", "ekran-mesajlar.png"),

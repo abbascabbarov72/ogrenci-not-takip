@@ -399,8 +399,9 @@ Ayrıntılı güvenlik kontrol listesi (GK-01…GK-11), performans tabloları ve
 | HK-05 | `test_ui_changes_survive_full_restart` bir kez Tk hatasıyla düştü | Düşük | Yerel test | Sonraki 6+ çalıştırmada tekrarlanmadı | İzleniyor |
 | HK-06 | Excel sınıf raporu karneyi iki kez hesaplıyor | Düşük | Performans ölçümü | 5.000 öğrencide < 6 sn, ertelendi | Ertelendi |
 | HK-07 | Gerçek kullanıcılarla UAT yapılmadı | Orta | Kabul kriteri | Ekip tarafından yapılacak | Açık |
+| HK-08 | CI'da Python 3.12'de `list()` metodu yerleşik `list` tipini gölgeliyor, testler içe aktarılamıyordu (#19) | Yüksek | İlk CI çalıştırması | `from __future__ import annotations`; CI matrisine 3.11 eklendi | Kapalı |
 
-**Hata özeti:** 11 kayıt; 9'u kapatılmış, 1'i izleniyor (HK-05), 1'i açık (HK-07, süreç maddesi). İşlevsel davranışı etkileyen açık hata yoktur.
+**Hata özeti:** 12 kayıt; 10'u kapatılmış, 1'i izleniyor (HK-05), 1'i açık (HK-07, süreç maddesi). İşlevsel davranışı etkileyen açık hata yoktur.
 
 ## 5.3 Riskler ve Sınırlamalar
 

@@ -268,7 +268,7 @@ Beş teslim dokümanı `docs/deliverables/` altındadır:
 | --- | --- | --- |
 | [`Project_Definition.txt`](docs/deliverables/Project_Definition.txt) | Proje tanımı, konu, amaç, araçlar | - |
 | [`Coding_Standards.pdf`](docs/deliverables/Coding_Standards.pdf) | Kodlama ve kalite standartları | 13 |
-| [`Requirement_Spec_Doc.pdf`](docs/deliverables/Requirement_Spec_Doc.pdf) | 77 işlevsel + 24 işlevsel olmayan gereksinim, arayüz görüntüleri | 24 |
+| [`Requirement_Spec_Doc.pdf`](docs/deliverables/Requirement_Spec_Doc.pdf) | 77 işlevsel + 24 işlevsel olmayan gereksinim, arayüz görüntüleri | 26 |
 | [`Design_Doc.pdf`](docs/deliverables/Design_Doc.pdf) | Mimari, servisler, şema sürümleri, güvenlik/performans, 15 tasarım kararı | 32 |
 | [`Test_Results_Doc.pdf`](docs/deliverables/Test_Results_Doc.pdf) | 352 test, kapsam, CI, hata günlüğü | 20 |
 

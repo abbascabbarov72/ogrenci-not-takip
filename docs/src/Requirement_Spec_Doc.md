@@ -545,6 +545,9 @@ Tetikleyiciler (`trg_grades_closed_*`, `trg_attendance_closed_*`) kapalı dönem
 
 ## 7.5a Ekran Yerleşimi – Devamsızlık (v2.1)
 
+![Devamsızlık sekmesi](../ekran-devamsizlik.png)
+<p class="caption">Devamsızlık sekmesi — ders, hafta, yoklama listesi ve sınır bilgisi</p>
+
 | Bölge | İçerik | Davranış |
 | --- | --- | --- |
 | Filtre | Ders, hafta (1-14), sınır açıklaması | Ders veya hafta değişince liste yenilenir |
@@ -552,6 +555,9 @@ Tetikleyiciler (`trg_grades_closed_*`, `trg_attendance_closed_*`) kapalı dönem
 | Eylemler | Yoklamayı Kaydet, Excel'e Aktar | Kapalı dönemde kayıt hata verir |
 
 Not ekranının 1. adımında dönem seçildiğinde dönem durumu ("açık" / "KAPALI") ve "Dönemi Kapat / Dönemi Yeniden Aç" düğmesi görünür.
+
+![Kapalı dönem](../ekran-donem-kapali.png)
+<p class="caption">Kapatılmış dönem — durum satırı ve "Dönemi Yeniden Aç" düğmesi</p>
 
 ## 7.6 Girdi Tasarımı
 

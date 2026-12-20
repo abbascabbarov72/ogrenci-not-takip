@@ -11,6 +11,7 @@ from tkinter import filedialog, messagebox, ttk
 from app import config
 from app.database import Database
 from app.services import (
+    AttendanceService,
     AuthService,
     CourseService,
     EnrollmentService,
@@ -20,6 +21,7 @@ from app.services import (
     SemesterService,
     StudentService,
 )
+from app.ui.attendance_tab import AttendanceTab
 from app.ui.common import configure_styles
 from app.ui.courses_tab import CoursesTab
 from app.ui.dashboard import GradeReportTab, TeacherHomeTab
@@ -37,6 +39,7 @@ TEACHER_PAGES = (
     ("courses", "Dersler"),
     ("students", "Öğrenciler"),
     ("grades", "Notlar"),
+    ("attendance", "Devamsızlık"),
     ("report", "Not Dökümü"),
     ("reports", "Raporlar"),
     ("messages", "Mesajlar"),
@@ -59,6 +62,7 @@ class AppWindow(tk.Tk):
         self.enrollment_service = EnrollmentService(db)
         self.message_service = MessageService(db)
         self.semester_service = SemesterService(db)
+        self.attendance_service = AttendanceService(db)
 
         self.current_user = None
         self.title(f"AkademiPusula  ·  {config.APP_NAME}")
@@ -132,6 +136,7 @@ class AppWindow(tk.Tk):
         self.students_tab = StudentsTab(self.notebook, self)
         self.courses_tab = CoursesTab(self.notebook, self)
         self.grades_tab = GradesTab(self.notebook, self)
+        self.attendance_tab = AttendanceTab(self.notebook, self)
         self.report_tab = GradeReportTab(self.notebook, self)
         self.reports_tab = ReportsTab(self.notebook, self)
         self.messages_tab = MessagesView(self.notebook, self)
@@ -140,6 +145,7 @@ class AppWindow(tk.Tk):
             "students": self.students_tab,
             "courses": self.courses_tab,
             "grades": self.grades_tab,
+            "attendance": self.attendance_tab,
             "report": self.report_tab,
             "reports": self.reports_tab,
             "messages": self.messages_tab,

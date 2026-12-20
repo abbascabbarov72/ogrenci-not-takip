@@ -115,7 +115,26 @@ MIGRATION_V3 = (
         BEGIN SELECT RAISE(ABORT, 'DONEM_KAPALI'); END""",
 )
 
-MIGRATIONS = {2: MIGRATION_V2, 3: MIGRATION_V3}
+# Sürüm 4: haftalık devamsızlık kaydı (öğrenci + ders + hafta için tek satır).
+MIGRATION_V4 = (
+    """CREATE TABLE attendance (
+        id          INTEGER PRIMARY KEY AUTOINCREMENT,
+        student_id  INTEGER NOT NULL REFERENCES students(id) ON DELETE CASCADE,
+        course_id   INTEGER NOT NULL REFERENCES courses(id) ON DELETE CASCADE,
+        week        INTEGER NOT NULL CHECK (week BETWEEN 1 AND 14),
+        present     INTEGER NOT NULL CHECK (present IN (0, 1)),
+        UNIQUE (student_id, course_id, week)
+    )""",
+    "CREATE INDEX idx_attendance_course ON attendance(course_id, student_id)",
+    f"""CREATE TRIGGER trg_attendance_closed_insert BEFORE INSERT ON attendance
+        WHEN EXISTS ({_CLOSED_COURSE.format(ref="NEW.course_id")})
+        BEGIN SELECT RAISE(ABORT, 'DONEM_KAPALI'); END""",
+    f"""CREATE TRIGGER trg_attendance_closed_update BEFORE UPDATE ON attendance
+        WHEN EXISTS ({_CLOSED_COURSE.format(ref="OLD.course_id")})
+        BEGIN SELECT RAISE(ABORT, 'DONEM_KAPALI'); END""",
+)
+
+MIGRATIONS = {2: MIGRATION_V2, 3: MIGRATION_V3, 4: MIGRATION_V4}
 SCHEMA_VERSION = max(MIGRATIONS)
 
 

@@ -24,3 +24,11 @@ SEMESTERS = (
 
 CSV_ENCODING = "utf-8-sig"
 CSV_DELIMITER = ";"
+
+# Devamsızlık kuralları: bir dönem 14 haftadır; derslerin en az %70'ine devam
+# zorunludur. Devamsız hafta sayısı sınırı aşan öğrenci dersten "DZ"
+# (devamsızlıktan kaldı) olarak işaretlenir ve ders GNO'ya 0 katsayıyla girer.
+TERM_WEEKS = 14
+ABSENCE_LIMIT_RATIO = 0.30
+MAX_ABSENT_WEEKS = int(TERM_WEEKS * ABSENCE_LIMIT_RATIO)  # 4 hafta
+ABSENCE_LETTER = "DZ"

@@ -173,6 +173,8 @@ class GradeReportTab(ttk.Frame):
                    command=lambda: self._export("pdf")).grid(row=0, column=2, padx=(10, 6))
         ttk.Button(toolbar, text="CSV Dışa Aktar",
                    command=lambda: self._export("csv")).grid(row=0, column=3)
+        ttk.Button(toolbar, text="Excel Dışa Aktar",
+                   command=lambda: self._export("xlsx")).grid(row=0, column=4, padx=(6, 0))
 
         holder = grid_card(self, 2, 0, sticky="nsew")
         holder.columnconfigure(0, weight=1)
@@ -223,10 +225,10 @@ class GradeReportTab(ttk.Frame):
         if not path:
             return
         try:
-            if extension == "pdf":
-                target = self.app.report_service.class_pdf(Path(path))
-            else:
-                target = self.app.report_service.class_csv(Path(path))
+            service = self.app.report_service
+            writers = {"pdf": service.class_pdf, "csv": service.class_csv,
+                       "xlsx": service.class_xlsx}
+            target = writers[extension](Path(path))
         except (AppError, OSError) as exc:
             show_error(self, exc, "Rapor kaydedilemedi")
             return

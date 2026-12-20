@@ -1,5 +1,6 @@
 """Servis katmanı."""
 
+from app.services.attendance_service import AttendanceService
 from app.services.auth_service import AuthService
 from app.services.course_service import CourseService
 from app.services.enrollment_service import EnrollmentService
@@ -10,6 +11,7 @@ from app.services.semester_service import SemesterService
 from app.services.student_service import StudentService
 
 __all__ = [
+    "AttendanceService",
     "AuthService",
     "CourseService",
     "EnrollmentService",

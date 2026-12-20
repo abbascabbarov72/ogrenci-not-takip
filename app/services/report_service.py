@@ -1,4 +1,4 @@
-"""CSV ve PDF rapor üretimi."""
+"""CSV, PDF ve Excel (xlsx) rapor üretimi."""
 
 import csv
 from datetime import date
@@ -9,6 +9,7 @@ from fpdf import FPDF
 from app import config
 from app.grading import format_score
 from app.models import ClassSummary, Student, StudentReport
+from app.services.excel_export import Sheet, write_workbook
 from app.services.grade_service import GradeService
 from app.services.student_service import StudentService
 
@@ -318,6 +319,68 @@ class ReportService:
         pdf.multi_cell(0, 7, pdf.s(f"Toplam öğrenci: {len(summaries)}"))
         pdf.output(str(target))
         return target
+
+    # ------------------------------------------------------------------ XLSX
+    def student_xlsx(self, student_id, path) -> Path:
+        report = self.grades.student_report(student_id)
+        student = report.student
+        sheet = Sheet(
+            title="Öğrenci Karnesi",
+            headers=["Ders Kodu", "Ders Adı", "Kredi", "Ağırlıklı Ortalama", "Harf Notu",
+                     "Devamsızlık (hafta)", "Durum"],
+            info=[("Öğrenci No", student.student_no), ("Ad Soyad", student.full_name),
+                  ("Bölüm", student.department), ("GNO", format_score(report.gpa)),
+                  ("Durum", report.status)],
+            rows=[[c.course_code, c.course_name, c.credit, c.average, c.letter,
+                   self.grades.attendance.absent_weeks(student.id, c.course_id), c.status]
+                  for c in report.courses],
+        )
+        return write_workbook(_ensure_parent(Path(path)), [sheet])
+
+    def class_xlsx(self, path) -> Path:
+        summaries = self.grades.class_summary()
+        overview = Sheet(
+            title="Sınıf Özeti",
+            headers=["Öğrenci No", "Ad Soyad", "Bölüm", "Ders Sayısı", "GNO", "Kalan Ders",
+                     "Durum"],
+            info=[("Tarih", date.today().strftime("%d.%m.%Y")),
+                  ("Toplam öğrenci", len(summaries))],
+            rows=[[r.student_no, r.full_name, r.department, r.course_count, r.gpa,
+                   r.failed_count, r.status] for r in summaries],
+        )
+        details = Sheet(
+            title="Ders Sonuçları",
+            headers=["Öğrenci No", "Ad Soyad", "Ders Kodu", "Ders Adı", "Kredi", "Ortalama",
+                     "Harf", "Durum"],
+        )
+        for row in summaries:
+            report = self.grades.student_report(row.student_id)
+            for course in report.courses:
+                details.rows.append([row.student_no, row.full_name, course.course_code,
+                                     course.course_name, course.credit, course.average,
+                                     course.letter, course.status])
+        return write_workbook(_ensure_parent(Path(path)), [overview, details])
+
+    def attendance_xlsx(self, course_id, path) -> Path:
+        course = self.grades.db.query_one("SELECT * FROM courses WHERE id = ?", (course_id,))
+        summary = self.grades.attendance.course_summary(course_id)
+        weeks = list(range(1, config.TERM_WEEKS + 1))
+        sheet = Sheet(
+            title="Devamsızlık",
+            headers=["Öğrenci No", "Ad Soyad"] + [f"H{w}" for w in weeks]
+            + ["Devamsız Hafta", "Durum"],
+            info=[("Ders", f"{course['code']} - {course['name']}"),
+                  ("Dönem", course["semester"] or "-"),
+                  ("Devamsızlık sınırı", f"{config.MAX_ABSENT_WEEKS} hafta")],
+        )
+        marks = {True: "+", False: "-"}
+        for row in summary:
+            sheet.rows.append(
+                [row.student.student_no, row.student.full_name]
+                + [marks.get(row.weeks.get(w), "") for w in weeks]
+                + [row.absent_weeks, row.status]
+            )
+        return write_workbook(_ensure_parent(Path(path)), [sheet])
 
     # ------------------------------------------------------------- önizleme
     def student_preview(self, student_id) -> str:

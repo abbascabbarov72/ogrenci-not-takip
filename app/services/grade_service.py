@@ -4,11 +4,12 @@ import sqlite3
 from dataclasses import dataclass, field
 from datetime import date, timedelta
 
-from app.config import DEFAULT_WEIGHTS, EXAM_TYPES
+from app.config import ABSENCE_LETTER, DEFAULT_WEIGHTS, EXAM_TYPES
 from app.database import Database
 from app.errors import NotFoundError, ValidationError
 from app.grading import compute_gpa, grade_point, is_passed, letter_grade, weighted_average
 from app.models import ClassSummary, CourseAverage, Grade, Student, StudentReport
+from app.services.attendance_service import AttendanceService
 from app.services.semester_service import SemesterService
 from app.validators import clean, parse_date, parse_decimal
 
@@ -52,6 +53,7 @@ class GradeService:
     def __init__(self, db: Database):
         self.db = db
         self.semesters = SemesterService(db)
+        self.attendance = AttendanceService(db)
 
     # ------------------------------------------------------------- doğrulama
     @staticmethod
@@ -207,11 +209,13 @@ class GradeService:
             )
             entry["items"].append((float(grade["score"]), float(grade["weight"])))
 
+        absence_failed = self.attendance.over_limit_courses(student_id)
         courses: list[CourseAverage] = []
         for course_id, entry in grouped.items():
             average = weighted_average(entry["items"])
             if average is None:
                 continue
+            absent = course_id in absence_failed
             courses.append(
                 CourseAverage(
                     course_id=course_id,
@@ -219,10 +223,12 @@ class GradeService:
                     course_name=entry["name"],
                     credit=entry["credit"],
                     average=average,
-                    letter=letter_grade(average),
-                    point=grade_point(average),
-                    passed=is_passed(average),
+                    # Devamsızlık sınırını aşan öğrenci notundan bağımsız olarak kalır.
+                    letter=ABSENCE_LETTER if absent else letter_grade(average),
+                    point=0.0 if absent else grade_point(average),
+                    passed=False if absent else is_passed(average),
                     grade_count=len(entry["items"]),
+                    absence_fail=absent,
                 )
             )
 
@@ -269,18 +275,20 @@ class GradeService:
         for row in self.db.query(f"{BASE_SELECT} WHERE g.course_id = ?", (course_id,)):
             grade = Grade.from_row(row)
             grades.setdefault(grade.student_id, {})[grade.exam_type] = grade
+        over_limit = {row.student.id for row in self.attendance.flagged(course_id)}
         sheet = []
         for student in students:
             own = grades.get(student.id, {})
             average = weighted_average((g.score, g.weight) for g in own.values())
-            sheet.append(SheetRow(
-                student=student,
-                grades=own,
-                average=average,
-                letter=letter_grade(average) if average is not None else "-",
-                status=("Geçti" if is_passed(average) else "Kaldı") if average is not None
-                else "Not yok",
-            ))
+            if student.id in over_limit:
+                letter, status = ABSENCE_LETTER, "Devamsızlıktan Kaldı"
+            elif average is None:
+                letter, status = "-", "Not yok"
+            else:
+                letter = letter_grade(average)
+                status = "Geçti" if is_passed(average) else "Kaldı"
+            sheet.append(SheetRow(student=student, grades=own, average=average,
+                                  letter=letter, status=status))
         return sheet
 
     def save_sheet(self, course_id, entries: dict, exam_date=None) -> tuple[int, int]:

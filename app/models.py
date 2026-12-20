@@ -103,9 +103,12 @@ class CourseAverage:
     point: float
     passed: bool
     grade_count: int
+    absence_fail: bool = False
 
     @property
     def status(self) -> str:
+        if self.absence_fail:
+            return "Devamsızlıktan Kaldı"
         return "Geçti" if self.passed else "Kaldı"
 
 
@@ -230,3 +233,18 @@ class Semester:
             closed_at=row.get("closed_at"),
             course_count=int(row.get("course_count") or 0),
         )
+
+
+@dataclass(frozen=True)
+class AttendanceRow:
+    """Bir öğrencinin bir dersteki devam durumu."""
+
+    student: Student
+    absent_weeks: int
+    recorded_weeks: int
+    over_limit: bool
+    weeks: dict = field(default_factory=dict)  # hafta -> True (geldi) / False (gelmedi)
+
+    @property
+    def status(self) -> str:
+        return "Devamsızlıktan Kaldı" if self.over_limit else "Devam ediyor"

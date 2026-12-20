@@ -135,6 +135,7 @@ def load_demo_data(db: Database) -> int:
     inserted = len(teachers) + len(courses) + 2 * len(students)
     inserted += _demo_grades(db, rng, courses, students)
     inserted += _demo_messages(db, rng, teachers, courses, accounts)
+    inserted += _demo_attendance(db)
     db.set_meta(DEMO_FLAG, "1")
     return inserted
 
@@ -227,6 +228,33 @@ def _demo_grades(db, rng, courses, students) -> int:
             grades,
         )
     return len(enrollments) + len(grades)
+
+
+DEMO_ATTENDANCE_WEEKS = 10
+
+
+def _demo_attendance(db) -> int:
+    """İlk 10 haftanın yoklaması. Ayrı bir rastgele üreteç kullanılır; böylece
+    diğer demo verileri (notlar, mesajlar) değişmez. Her dersin son kayıtlı
+    öğrencisi örnek olsun diye devamsızlık sınırını aşar."""
+    rng = random.Random(14)
+    rows = []
+    enrollments = db.query(
+        "SELECT student_id, course_id FROM enrollments ORDER BY course_id, student_id")
+    last_of_course = {}
+    for row in enrollments:
+        last_of_course[row["course_id"]] = row["student_id"]
+    for row in enrollments:
+        sid, cid = row["student_id"], row["course_id"]
+        chronic = last_of_course[cid] == sid
+        for week in range(1, DEMO_ATTENDANCE_WEEKS + 1):
+            absent = rng.random() < (0.6 if chronic else 0.08)
+            rows.append((sid, cid, week, 0 if absent else 1))
+    with db.cursor() as cur:
+        cur.executemany(
+            "INSERT INTO attendance (student_id, course_id, week, present) VALUES (?, ?, ?, ?)",
+            rows)
+    return len(rows)
 
 
 STUDENT_QUESTIONS = (

@@ -89,8 +89,8 @@ class ReportsTab(ttk.Frame):
         )
         ttk.Label(
             export,
-            text="Raporlar varsayılan olarak 'cikti' klasörüne kaydedilir; "
-                 "Excel ile açmak için CSV dosyalarını kullanın.",
+            text="Raporlar varsayılan olarak 'cikti' klasörüne kaydedilir. "
+                 "Excel (xlsx) dosyaları doğrudan Excel/LibreOffice ile açılır.",
             style="CardMuted.TLabel",
         ).grid(row=1, column=0, sticky="w", pady=(2, 10))
         actions = ttk.Frame(export, style="Card.TFrame")
@@ -99,11 +99,15 @@ class ReportsTab(ttk.Frame):
                    command=lambda: self._export_student("pdf")).pack(side="left")
         ttk.Button(actions, text="Öğrenci Karnesi (CSV)",
                    command=lambda: self._export_student("csv")).pack(side="left", padx=(6, 0))
+        ttk.Button(actions, text="Öğrenci Karnesi (Excel)",
+                   command=lambda: self._export_student("xlsx")).pack(side="left", padx=(6, 0))
         ttk.Separator(actions, orient="vertical").pack(side="left", fill="y", padx=16)
         ttk.Button(actions, text="Sınıf Raporu (PDF)",
                    command=lambda: self._export_class("pdf")).pack(side="left")
         ttk.Button(actions, text="Sınıf Raporu (CSV)",
                    command=lambda: self._export_class("csv")).pack(side="left", padx=(6, 0))
+        ttk.Button(actions, text="Sınıf Raporu (Excel)",
+                   command=lambda: self._export_class("xlsx")).pack(side="left", padx=(6, 0))
         ttk.Button(actions, text="Çıktı Klasörünü Aç",
                    command=self._open_export_dir).pack(side="right")
 
@@ -158,10 +162,9 @@ class ReportsTab(ttk.Frame):
         if not path:
             return
         try:
-            if extension == "pdf":
-                target = self.service.student_pdf(student.id, path)
-            else:
-                target = self.service.student_csv(student.id, path)
+            writers = {"pdf": self.service.student_pdf, "csv": self.service.student_csv,
+                       "xlsx": self.service.student_xlsx}
+            target = writers[extension](student.id, path)
         except (AppError, OSError) as exc:
             show_error(self, exc, "Rapor kaydedilemedi")
             return
@@ -181,10 +184,9 @@ class ReportsTab(ttk.Frame):
         if not path:
             return
         try:
-            if extension == "pdf":
-                target = self.service.class_pdf(path)
-            else:
-                target = self.service.class_csv(path)
+            writers = {"pdf": self.service.class_pdf, "csv": self.service.class_csv,
+                       "xlsx": self.service.class_xlsx}
+            target = writers[extension](path)
         except (AppError, OSError) as exc:
             show_error(self, exc, "Rapor kaydedilemedi")
             return

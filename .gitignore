@@ -27,3 +27,4 @@ Thumbs.db
 # Kök dizinde oluşabilecek yerel veritabanları ve günlükler
 /*.db
 logs/
+.coverage.ui

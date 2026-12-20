@@ -1,0 +1,11 @@
+# Arayüz katmanı kapsamı (yalnızca GUI testleriyle ölçülür, ayrı raporlanır).
+[run]
+source = app/ui
+data_file = .coverage.ui
+
+[report]
+exclude_lines =
+    pragma: no cover
+    if __name__ == .__main__.:
+show_missing = False
+skip_covered = False

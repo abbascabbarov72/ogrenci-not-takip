@@ -23,3 +23,7 @@ cikti/
 .vscode/
 .DS_Store
 Thumbs.db
+
+# Kök dizinde oluşabilecek yerel veritabanları ve günlükler
+/*.db
+logs/

@@ -72,7 +72,7 @@ Dolaylı kullanıcı  : Bölüm sekreteri veya not işlerinden sorumlu idari per
 Abbas Jabbarli
 Salem Abdssalam S Shwaya
 Mostafa Ayman Atta Khalil Hussein
-Ders              : Yazılım Mühendisliği / Proje 1
+Ders              : YZM6301 Yazılım Kalitesi
 
 7. PROJE İKONU
 --------------------------------------------------------------------------------

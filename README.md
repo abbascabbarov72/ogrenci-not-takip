@@ -1,141 +1,321 @@
-<div dir="rtl">
+# AkademiPusula — Öğrenci Not Takip Sistemi
 
-# AkademiPusula — نظام متابعة درجات الطلاب (Öğrenci Not Takip Sistemi)
+> Arapça sürüm: [README.ar.md](README.ar.md)
 
-تطبيق سطح مكتب مكتوب بـ Python و Tkinter و SQLite، لا يحتاج إلى خادم قاعدة بيانات. يدير الطلاب
-والمقررات والدرجات، ويحسب المعدل الموزون والتقدير الحرفي والمعدل التراكمي (GNO)، ويُصدر تقارير
-PDF و CSV، ويحتوي على واجهتين: لوحة المعلّم وبوابة الطالب، مع نظام رسائل.
+Python + Tkinter + SQLite ile geliştirilmiş, ek veritabanı sunucusu gerektirmeyen masaüstü
+uygulaması. Öğrenci ve ders kayıtlarını yönetir, ağırlıklı ortalamaya göre harf notu ve GNO
+hesaplar, PDF/CSV rapor üretir. Arayüz; lacivert öğretmen paneli ve turkuaz öğrenci portalı
+olmak üzere iki rol görünümü sunar.
 
-> النسخة التركية الكاملة من التوثيق موجودة في الملف [README.tr.md](README.tr.md).
+![Giriş ve rol seçimi](docs/ekran-giris.png)
 
-## المتطلبات
+![Öğretmen ana sayfası](docs/ekran-ogretmen-ana.png)
 
-| المتطلب | التفاصيل |
-|---|---|
-| نظام التشغيل | Windows 10 أو 11 |
-| بايثون | **Python 3.11 أو أحدث** (تم الاختبار على Python 3.15.1). يجب أن يتضمن Tkinter، وهو مضمَّن افتراضيًا في مثبّت python.org |
-| الإنترنت | مطلوب **مرة واحدة فقط** عند التشغيل الأول لتنزيل المكتبات من `requirements.txt` |
-| المكتبات | `fpdf2==2.8.9`، `defusedxml==0.7.1`، `pillow==13.0.0`، `fonttools==4.67.0` (مثبّتة الإصدارات في `requirements.txt`) |
+![Öğrenci ana sayfası](docs/ekran-ogrenci-ana.png)
 
-## التشغيل على جهاز جديد (الطريقة السهلة)
+## Özellikler
 
-1. ثبّت Python 3.11 أو أحدث من <https://www.python.org/downloads/>،
-   وفعّل خيار **Add python.exe to PATH** أثناء التثبيت (مشغّل `py` يُثبَّت تلقائيًا).
-2. فُكّ ضغط الملف `ogrenci-not-takip-tasinabilir.zip` في أي مجلد تريده. لا مشكلة إن كان المسار
-   يحتوي على مسافات أو أحرف تركية.
-3. انقر نقرًا مزدوجًا على **`BASLAT.bat`**. يقوم الملف تلقائيًا بما يلي:
-   - يبحث عن Python (أولًا `py -3` ثم `python`) ويتحقق من أن الإصدار 3.11 أو أحدث،
-   - ينشئ بيئة افتراضية `.venv` داخل مجلد المشروع إذا لم تكن موجودة،
-   - يثبّت المكتبات من `requirements.txt` (في المرة الأولى فقط أو عند تغيّر الملف)،
-   - يفتح التطبيق بقاعدة البيانات التجريبية: `python main.py --demo`.
-4. سجّل الدخول بأحد الحسابات التجريبية الموجودة في الجدول أدناه.
+- **Rol görünümleri:** giriş ekranından öğretmen/giriş veya öğrenci portalı seçimi; üst menülü
+  öğretmen paneli ve sol kenar çubuklu öğrenci portalı.
+- **Öğrenci yönetimi:** ekleme, güncelleme, silme, numara/ad/bölüm/e-posta ile arama.
+- **Ders yönetimi:** ders kodu, ad, kredi, öğretim görevlisi ve dönem bilgisi.
+- **Not yönetimi:** Vize, Final, Ödev ve Proje notları; her sınav türü için varsayılan ağırlık.
+- **Otomatik hesaplama:** ders bazlı ağırlıklı ortalama, harf notu, geçme durumu ve kredi
+  ağırlıklı GNO.
+- **Raporlar:** öğrenci karnesi ve sınıf özeti; ekranda önizleme, PDF ve CSV çıktısı.
+- **Ek ekranlar:** öğretmen ana sayfası, not dökümü, mesajlar; öğrenci not ortalaması,
+  ofis saatleri ve mesajlar.
+- **Veri güvenliği:** SQLite yabancı anahtar kısıtları, silme işlemlerinde otomatik cascade,
+  menüden veritabanı yedeği alma.
+- **Demo veri:** tek komutla 6 öğrenci, 5 ders ve 40 not kaydı.
+- **Test ve kalite:** 106 pytest testi, `flake8` ve `pylint` yapılandırmaları, GitHub Actions CI.
 
-## التشغيل اليدوي (PowerShell)
+![Notlar sekmesi](docs/ekran-notlar.png)
 
-```powershell
-cd "مسار\ogrenci-not-takip"
-py -3 -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
-.\.venv\Scripts\python.exe main.py --demo     # قاعدة البيانات التجريبية data\demo.db
-.\.venv\Scripts\python.exe main.py --real     # قاعدة البيانات الحقيقية data\notlar.db
-```
+## Hızlı Başlangıç
 
-لتشغيل الاختبارات:
+Gereksinim: **Python 3.11+** (geliştirme ve testler Python 3.15 ile yapıldı). Tkinter, Python
+ile birlikte gelir; ayrıca kurulum gerekmez.
 
 ```powershell
-.\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
-.\.venv\Scripts\python.exe -m pytest
+cd ogrenci-not-takip
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements-dev.txt
+python main.py --demo
 ```
 
-## أين توجد البيانات؟
+Windows'ta sanal ortam olmadan hızlı deneme:
 
-كل البيانات موجودة داخل مجلد المشروع، في المجلد `data\`:
+```powershell
+python -m pip install -r requirements.txt
+python main.py --demo
+```
 
-| الملف | الوصف |
-|---|---|
-| `data\demo.db` | قاعدة البيانات التجريبية: 4 معلّمين، 30 طالبًا، 8 مقررات، والدرجات والرسائل |
-| `data\notlar.db` | قاعدة البيانات الحقيقية، وفيها الحسابات التي أنشأتها بنفسك |
-| `data\*-yedek*.db` | نسخ احتياطية تلقائية أو يدوية |
+Alternatif olarak `calistir.bat` dosyasına çift tıklayabilirsiniz.
 
-- يُحدَّد مسار قاعدة البيانات **بالنسبة لموقع `main.py`** وليس بالنسبة للمجلد الحالي، لذلك يعمل
-  المشروع من أي مجلد وعلى أي جهاز. والمسار النسبي في `--db data\demo.db` يُحسب أيضًا من مجلد
-  المشروع.
-- الحسابات وكلمات المرور المشفّرة (PBKDF2-SHA256 مع salt عشوائي لكل حساب، محفوظ داخل
-  القيمة المشفّرة نفسها) مخزّنة **داخل قاعدة البيانات فقط**. لا يوجد أي مفتاح أو salt مرتبط
-  بالجهاز، ولا متغيرات بيئة، ولا ملفات خارج مجلد المشروع. لذلك تعمل نفس الحسابات بنفس كلمات
-  المرور على أي جهاز.
-- لنقل بياناتك لاحقًا يكفي نسخ مجلد `data\` كاملًا (يُفضَّل والتطبيق مغلق).
+### Komut satırı seçenekleri
 
-## الحسابات التجريبية (قاعدة البيانات `data\demo.db`)
+| Komut | Açıklama |
+| --- | --- |
+| `python main.py` | Seçeneksiz (VS Code ▶ düğmesi dahil): demo veritabanı (`data/demo.db`), giriş ekranında demo hesapları |
+| `python main.py --real` | Gerçek veritabanı (`data/notlar.db`) ile açılır; demo hesapları gösterilmez |
+| `python main.py --demo --db data/demo.db` | Ayrı demo veritabanını açar; boşsa doldurur, doluysa **korur** |
+| `python main.py --demo --db data/demo.db --reset-demo` | Demo veritabanını silip örnek verilerle yeniden oluşturur |
+| `python main.py --demo` | `--demo --db data/demo.db` ile aynı |
+| `python main.py --db baska.db` | Farklı bir SQLite dosyası kullanır |
+| `python main.py --version` | Sürüm bilgisini yazar |
 
-كلمة المرور لجميع الحسابات التجريبية: **`1234`**
+### Hesaplar ve giriş (sürüm 2.0)
 
-### المعلّمون
+- Giriş gerçek hesaplarla yapılır; parolalar PBKDF2-SHA256 ile özetlenerek saklanır.
+- Gerçek veritabanında hiç öğretmen hesabı yoksa ilk açılışta **İlk Kurulum** ekranı
+  ilk öğretmen hesabını oluşturur; sorumlusu atanmamış mevcut dersler bu hesaba atanır.
+- Öğrenci hesapları **Öğrenciler** ekranındaki **Hesap Oluştur / Şifre Sıfırla** ile açılır;
+  kullanıcı adı öğrenci numarasıdır. Diğer öğretmenler **Hesap → Öğretmen Hesabı Ekle**.
+- `--demo`, gerçek veritabanına (`data/notlar.db`) veya gerçek veri içeren başka bir dosyaya
+  asla yüklenmez.
 
-| اسم المستخدم | الاسم |
-|---|---|
-| `ogretmen1` | Ayşe Kaya |
-| `ogretmen2` | Kemal Öztürk |
-| `ogretmen3` | Selin Arslan |
-| `ogretmen4` | Murat Şen |
+Demo veritabanı (`data/demo.db`): 4 öğretmen, 2 sınıf düzeyinde 30 öğrenci
+(2. sınıf: 2025-Güz, 3. sınıf: 2026-Bahar), 8 ders, her kayıt için vize/final/ödev notları
+(birkaçı eksik) ve yaklaşık 40 mesaj (okunmuş ve okunmamış). Demo hesapları basit şifre
+kullanır; gerçek hesaplarda şifre kuralı geçerlidir.
 
-### الطلاب
+| Rol | Kullanıcı adı | Şifre |
+| --- | --- | --- |
+| Öğretmen | `ogretmen1`, `ogretmen2`, `ogretmen3`, `ogretmen4` | `1234` |
+| Öğrenci | `ogrenci1` … `ogrenci30` | `1234` |
 
-| اسم المستخدم | الاسم | رقم الطالب | السنة |
-|---|---|---|---|
-| `ogrenci1` | Elif Yılmaz | 2024001 | 2 |
-| `ogrenci2` | Ahmet Demir | 2024002 | 2 |
-| `ogrenci3` | Zeynep Kaya | 2024003 | 2 |
-| `ogrenci4` | Mehmet Çelik | 2024004 | 2 |
-| `ogrenci5` | Ayşe Şahin | 2024005 | 2 |
-| `ogrenci6` | Burak Aydın | 2024006 | 2 |
-| `ogrenci7` | Selin Yıldız | 2024007 | 2 |
-| `ogrenci8` | Emre Koç | 2024008 | 2 |
-| `ogrenci9` | Merve Kurt | 2024009 | 2 |
-| `ogrenci10` | Can Özdemir | 2024010 | 2 |
-| `ogrenci11` | İrem Aslan | 2024011 | 2 |
-| `ogrenci12` | Oğuz Doğan | 2024012 | 2 |
-| `ogrenci13` | Deniz Erdoğan | 2024013 | 2 |
-| `ogrenci14` | Cem Polat | 2024014 | 2 |
-| `ogrenci15` | Ece Güneş | 2024015 | 2 |
-| `ogrenci16` | Kaan Tekin | 2023016 | 3 |
-| `ogrenci17` | Buse Kılıç | 2023017 | 3 |
-| `ogrenci18` | Yusuf Aksoy | 2023018 | 3 |
-| `ogrenci19` | Esra Şimşek | 2023019 | 3 |
-| `ogrenci20` | Arda Karaca | 2023020 | 3 |
-| `ogrenci21` | Gizem Uçar | 2023021 | 3 |
-| `ogrenci22` | Hakan Bulut | 2023022 | 3 |
-| `ogrenci23` | Nazlı Ekinci | 2023023 | 3 |
-| `ogrenci24` | Onur Taş | 2023024 | 3 |
-| `ogrenci25` | Pınar Acar | 2023025 | 3 |
-| `ogrenci26` | Serkan Yavuz | 2023026 | 3 |
-| `ogrenci27` | Tuğba Özkan | 2023027 | 3 |
-| `ogrenci28` | Umut Sarı | 2023028 | 3 |
-| `ogrenci29` | Yağmur Ateş | 2023029 | 3 |
-| `ogrenci30` | Barış Kara | 2023030 | 3 |
+### Veritabanı sürüm geçişi
 
-حسابات قاعدة البيانات الحقيقية (`data\notlar.db`) هي الحسابات التي أنشأتها بنفسك، وتبقى كلمات
-مرورها كما هي.
+Eski (sürüm 1) bir veritabanı açıldığında otomatik olarak sürüm 2'ye güncellenir:
+`users`, `enrollments`, `messages`, `message_recipients`, `meta` tabloları ve
+`students.class_year`, `courses.teacher_id` sütunları eklenir; mevcut satırlar korunur ve
+notu olan öğrenciler ilgili derslere kayıtlı sayılır. Güncellemeden önce dosyanın kopyası
+aynı klasöre `<ad>.v1-yedek.db` olarak alınır.
 
-## خيارات سطر الأوامر
+Veritabanı ve çıktı klasörleri ilk çalıştırmada otomatik oluşturulur:
 
-| الأمر | الوظيفة |
-|---|---|
-| `python main.py` | بدون خيارات (ومنه زر التشغيل ▶ في VS Code): يفتح `data\demo.db` مع لوحة الحسابات التجريبية |
-| `python main.py --real` | يفتح قاعدة البيانات الحقيقية `data\notlar.db` (بدون لوحة الحسابات) |
-| `python main.py --demo` | يفتح `data\demo.db`، ويملؤها بالبيانات التجريبية إن كانت فارغة |
-| `python main.py --demo --reset-demo` | يحذف قاعدة البيانات التجريبية ويعيد إنشاءها |
-| `python main.py --db ملف.db` | يفتح ملف قاعدة بيانات آخر (المسار النسبي يُحسب من مجلد المشروع) |
-| `python main.py --version` | يعرض رقم الإصدار |
+- `data/notlar.db` — SQLite veritabanı
+- `cikti/` — PDF/CSV raporlarının varsayılan kayıt yeri
 
-## حل المشكلات
+## Kullanım Akışı
 
-| المشكلة | الحل |
-|---|---|
-| تظهر رسالة «Python 3.11 veya uzeri bulunamadi» | ثبّت Python 3.11 أو أحدث من python.org مع تفعيل PATH، ثم شغّل `BASLAT.bat` مجددًا |
-| يفتح متجر Microsoft عند كتابة `python` | عطّل «App execution aliases» الخاصة بـ python من إعدادات Windows، أو ثبّت Python من python.org |
-| فشل تثبيت المكتبات | التثبيت الأول يحتاج إلى الإنترنت. تأكد من الاتصال، ثم شغّل `BASLAT.bat` مجددًا |
-| خطأ `No module named tkinter` | أعد تثبيت Python من python.org مع تفعيل خيار «tcl/tk and IDLE» |
-| تقارير PDF بخط مختلف | يستخدم التطبيق خطوط Windows ‏(Arial أو Segoe UI) من `C:\Windows\Fonts`، وإن لم يجدها يستخدم خطًا بديلًا |
+0. Açılışta **Öğretmen** veya **Öğrenci** rolünü seçin; "Hızlı Demo Geçişi" bağlantıları
+   giriş formunu doldurmadan ilgili panele geçer.
+1. **Öğretmen Paneli → Öğrenciler** ekranından öğrenci ekleyin (öğrenci numarası benzersizdir).
+2. **Dersler** sekmesinden ders tanımlayın; kredi 1-10 arasında tam sayı olmalıdır.
+3. **Notlar** sekmesinde öğrenci ve dersi seçip sınav türünü, puanı ve ağırlığı girin.
+   Ağırlık boş bırakılırsa sınav türünün varsayılan ağırlığı kullanılır.
+4. Aynı öğrenci + ders + sınav türü için ikinci kez not girilemez; mevcut kaydı
+   **Güncelle** ile değiştirin.
+5. **Raporlar** sekmesinde önizlemeyi görüntüleyip PDF veya CSV olarak kaydedin.
 
-</div>
+## Not Hesaplama Kuralları
+
+Ders ortalaması, girilen notların ağırlıklarına göre hesaplanır:
+
+```
+Ağırlıklı ortalama = Σ(puan × ağırlık) / Σ(ağırlık)
+```
+
+Varsayılan ağırlıklar:
+
+| Sınav türü | Varsayılan ağırlık |
+| --- | --- |
+| Vize | 40 |
+| Final | 60 |
+| Ödev | 20 |
+| Proje | 30 |
+
+Harf notu ve katsayılar:
+
+| Puan aralığı | Harf | Katsayı | Durum |
+| --- | --- | --- | --- |
+| 90 - 100 | AA | 4.00 | Geçti |
+| 85 - 89.99 | BA | 3.50 | Geçti |
+| 80 - 84.99 | BB | 3.00 | Geçti |
+| 75 - 79.99 | CB | 2.50 | Geçti |
+| 70 - 74.99 | CC | 2.00 | Geçti |
+| 65 - 69.99 | DC | 1.50 | Geçti |
+| 60 - 64.99 | DD | 1.00 | Geçti |
+| 50 - 59.99 | FD | 0.50 | Kaldı |
+| 0 - 49.99 | FF | 0.00 | Kaldı |
+
+- Geçme eşiği **60 puandır** (DD ve üzeri).
+- GNO, derslerin katsayıları krediyle ağırlıklandırılarak hesaplanır:
+
+```
+GNO = Σ(harf katsayısı × ders kredisi) / Σ(ders kredisi)
+```
+
+- Notu girilmemiş dersler ortalamaya ve GNO'ya dahil edilmez.
+- Bir dersten kalındığında öğrencinin genel durumu **Kaldı** görünür.
+
+> Örnek: Vize 80 (ağırlık 40) ve Final 60 (ağırlık 60) → ortalama 68.00 → DC → Geçti.
+
+## Proje Yapısı
+
+```
+ogrenci-not-takip/
+├── main.py                     # Giriş noktası (argparse, DB açılışı, Tk penceresi)
+├── calistir.bat                # Windows için çift tıkla çalıştırma
+├── requirements.txt            # Çalışma zamanı bağımlılığı (fpdf2)
+├── requirements-dev.txt        # Test ve kalite araçları
+├── pytest.ini                  # Pytest yapılandırması
+├── .flake8                     # PEP 8 / karmaşıklık kuralları
+├── .pylintrc                   # Pylint kuralları
+├── .coveragerc                 # Kapsam ölçümü (arayüz hariç)
+├── app/
+│   ├── config.py               # Sabitler, varsayılan yollar, ağırlıklar
+│   ├── database.py             # SQLite bağlantısı, şema, transaction yardımcıları
+│   ├── models.py               # Student, Course, Grade, StudentReport...
+│   ├── grading.py              # Saf hesaplama fonksiyonları (ağırlıklı ortalama, GNO)
+│   ├── validators.py           # Girdi doğrulama ve ayrıştırma
+│   ├── errors.py               # AppError, ValidationError, NotFoundError
+│   ├── demo_data.py            # Demo veri seti
+│   ├── services/
+│   │   ├── student_service.py  # Öğrenci CRUD + arama
+│   │   ├── course_service.py   # Ders CRUD + arama
+│   │   ├── grade_service.py    # Not CRUD, karne ve sınıf özeti
+│   │   └── report_service.py   # PDF (fpdf2) ve CSV çıktıları
+│   └── ui/
+│       ├── app_window.py       # Ana pencere, rol seçimi ve gezinme
+│       ├── theme.py            # Renk, tipografi, kart ve rozet bileşenleri
+│       ├── dashboard.py        # Öğretmen ana sayfası, not dökümü, mesajlar
+│       ├── student_portal.py   # Öğrenci portalı ve ekranları
+│       ├── students_tab.py     # Öğrenciler ekranı
+│       ├── courses_tab.py      # Dersler ekranı
+│       ├── grades_tab.py       # Notlar ekranı
+│       ├── reports_tab.py      # Raporlar ekranı
+│       └── common.py           # Treeview ve hata yardımcıları
+├── tests/                      # 106 pytest testi
+├── assets/                     # Uygulama ikonu (PNG ve ICO)
+├── tools/                      # İkon, ekran görüntüsü, diyagram ve doküman betikleri
+├── docs/
+│   ├── src/                    # Doküman kaynakları (Markdown + Project_Definition.txt)
+│   ├── deliverables/           # Teslim PDF'leri ve Project_Definition.txt
+│   ├── diagrams.md             # Mermaid diyagramları
+│   ├── kalite.md               # Ölçülen kalite metrikleri
+│   ├── diagrams/               # PNG diyagram çıktıları
+│   ├── mermaid/                # Tek tek .mmd diyagram dosyaları
+│   └── ekran-*.png             # Arayüz ekran görüntüleri
+└── .github/workflows/ci.yml    # GitHub Actions: test + flake8 + pylint
+```
+
+Katmanlar arası bağımlılık tek yönlüdür: `ui → services → database`. Hesaplama kuralları
+(`grading.py`) veritabanından bağımsız saf fonksiyonlardır; bu sayede hızlı ve güvenilir
+şekilde test edilir.
+
+## Veritabanı Şeması
+
+| Tablo | Alanlar | Not |
+| --- | --- | --- |
+| `students` | `id`, `student_no` (UNIQUE), `first_name`, `last_name`, `department`, `email`, `created_at` | Öğrenci numarası benzersiz |
+| `courses` | `id`, `code` (UNIQUE), `name`, `credit` (1-10), `instructor`, `semester` | Ders kodu büyük harfe çevrilir |
+| `grades` | `id`, `student_id` FK, `course_id` FK, `exam_type`, `score` (0-100), `weight`, `exam_date` | `(student_id, course_id, exam_type)` UNIQUE |
+
+- `students` silinince ilgili `grades` kayıtları, `courses` silinince de o derse ait notlar
+  `ON DELETE CASCADE` ile silinir.
+- `PRAGMA foreign_keys = ON` her bağlantıda etkinleştirilir.
+- Şema `app/database.py` içindeki `SCHEMA` sabitinde tanımlıdır; uygulama açılışında
+  `CREATE TABLE IF NOT EXISTS` ile oluşturulur.
+
+ER diyagramı ve diğerleri: [docs/diagrams.md](docs/diagrams.md)
+
+## Testler ve Kod Kalitesi
+
+```powershell
+python -m pytest -q
+python -m pytest --cov=app --cov-report=term-missing
+python -m flake8 app tests main.py
+python -m pylint app main.py
+```
+
+Ölçülen sonuçlar (31.10.2026, Python 3.15.1 / Windows):
+
+| Metrik | Sonuç |
+| --- | --- |
+| pytest | **106 test geçti** |
+| Kapsam (iş katmanı, `app/ui` hariç) | **%97** |
+| flake8 | **0 uyarı** (satır ≤ 100, karmaşıklık ≤ 12) |
+| pylint | **10.00 / 10** |
+
+Ayrıntılar ve kapsam dışı bırakılan dosyaların gerekçesi: [docs/kalite.md](docs/kalite.md).
+
+Arayüz, `AppWindow` örneği oluşturulup giriş, altı öğretmen ekranı ve altı öğrenci ekranı
+gezilerek duman testinden geçirildi. Tkinter testleri ekran gerektirdiği için otomatik kapsam
+ölçümüne dahil edilmedi.
+
+## Teslim Dokümanları
+
+Beş teslim dokümanı `docs/deliverables/` altındadır:
+
+| Dosya | İçerik | Sayfa |
+| --- | --- | --- |
+| [`Project_Definition.txt`](docs/deliverables/Project_Definition.txt) | Proje tanımı, konu, amaç, araçlar | - |
+| [`Coding_Standards.pdf`](docs/deliverables/Coding_Standards.pdf) | Kodlama ve kalite standartları | 13 |
+| [`Requirement_Spec_Doc.pdf`](docs/deliverables/Requirement_Spec_Doc.pdf) | 50 işlevsel + 20 işlevsel olmayan gereksinim, 8 arayüz görüntüsü | 21 |
+| [`Design_Doc.pdf`](docs/deliverables/Design_Doc.pdf) | Mimari, ayrıntılı tasarım, veri, rol/arayüz ve çıktı görselleri | 28 |
+| [`Test_Results_Doc.pdf`](docs/deliverables/Test_Results_Doc.pdf) | 106 test, kapsam, hata günlüğü, 10 test/arayüz görüntüsü | 18 |
+
+PDF'ler Markdown kaynaklarından üretilir. Yeniden üretmek için (Edge veya Chrome gerekir):
+
+```powershell
+python tools/build_docs.py
+```
+
+Ekran görüntüleri `python tools/make_screenshots.py` ile yeniden üretilebilir.
+
+## PDF / CSV Çıktıları
+
+- **PDF:** `fpdf2` ile A4 boyutunda, başlık/alt bilgi ve sayfa numarası içeren rapor.
+  Türkçe karakterler için sistemde bulunan ilk Unicode font (Arial, Segoe UI, DejaVu,
+  Liberation) kullanılır; font bulunamazsa metin latin-1 uyumlu hale getirilir.
+- **CSV:** `csv` modülü, `;` ayırıcı ve `utf-8-sig` kodlama ile yazılır. Böylece Excel'de
+  Türkçe karakterler bozulmadan açılır.
+- Dosya adı önerileri `karne_<ogrenci_no>_<tarih>.pdf` ve `sinif_raporu_<tarih>.csv`
+  biçimindedir.
+
+![Raporlar sekmesi](docs/ekran-raporlar.png)
+
+## Diyagramlar
+
+Mermaid kaynakları GitHub'da doğrudan görüntülenir:
+
+- [ER diyagramı](docs/diagrams.md#1-er-diyagramı)
+- [Kullanım durumu diyagramı](docs/diagrams.md#2-kullanım-durumu-diyagramı)
+- [Mimari diyagram](docs/diagrams.md#3-mimari-diyagram)
+- [Not girişi sıra diyagramı](docs/diagrams.md#4-not-girişi-sıra-diyagramı)
+- [Not hesaplama akışı](docs/diagrams.md#5-not-hesaplama-akışı)
+
+draw.io ile düzenlemek için `docs/mermaid/*.mmd` dosyalarını
+**Arrange → Insert → Advanced → Mermaid** ile içe aktarabilirsiniz.
+
+## Git ve GitHub
+
+Yerel makinede Git kurulu değilse [git-scm.com/download/win](https://git-scm.com/download/win)
+adresinden kurun. Depoyu sürüm kontrolüne almak için:
+
+```powershell
+git init -b main
+git add .
+git commit -m "feat: öğrenci not takip sistemi"
+git remote add origin https://github.com/<kullanici>/ogrenci-not-takip.git
+git push -u origin main
+```
+
+GitHub'da boş bir depo oluşturup yukarıdaki uzak adresi kullanın. `.github/workflows/ci.yml`
+sayesinde her push ve pull request'te testler, kapsam, flake8 ve pylint otomatik çalışır.
+
+## Yol Haritası
+
+- [ ] Dönem bazlı filtreleme ve dönem sonu kapanışı
+- [ ] Devamsızlık takibi ve otomatik kaldı işaretleme
+- [ ] Excel (xlsx) dışa aktarma
+- [ ] Çoklu kullanıcı / öğretmen girişi
+- [ ] Arayüz için `pytest` + `xvfb` tabanlı otomatik testler
+
+## Lisans
+
+Bu proje eğitim amaçlı geliştirilmiştir; dilediğiniz gibi kullanabilirsiniz.

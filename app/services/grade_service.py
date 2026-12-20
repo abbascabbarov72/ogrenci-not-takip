@@ -9,6 +9,7 @@ from app.database import Database
 from app.errors import NotFoundError, ValidationError
 from app.grading import compute_gpa, grade_point, is_passed, letter_grade, weighted_average
 from app.models import ClassSummary, CourseAverage, Grade, Student, StudentReport
+from app.services.semester_service import SemesterService
 from app.validators import clean, parse_date, parse_decimal
 
 EARLIEST_EXAM_DATE = date(2000, 1, 1)
@@ -50,6 +51,7 @@ BASE_SELECT = """
 class GradeService:
     def __init__(self, db: Database):
         self.db = db
+        self.semesters = SemesterService(db)
 
     # ------------------------------------------------------------- doğrulama
     @staticmethod
@@ -96,6 +98,7 @@ class GradeService:
             exam_date=None) -> Grade:
         self._ensure_student(student_id)
         self._ensure_course(course_id)
+        self.semesters.ensure_open(course_id)
         exam, score_value, weight_value = self._validate(exam_type, score, weight)
         date_value = self._exam_date(exam_date)
         try:
@@ -118,9 +121,11 @@ class GradeService:
 
     def update(self, grade_id, student_id, course_id, exam_type, score, weight=None,
                exam_date=None) -> Grade:
-        self.get(grade_id)
+        current = self.get(grade_id)
         self._ensure_student(student_id)
         self._ensure_course(course_id)
+        self.semesters.ensure_open(current.course_id)
+        self.semesters.ensure_open(course_id)
         exam, score_value, weight_value = self._validate(exam_type, score, weight)
         date_value = self._exam_date(exam_date)
         try:
@@ -142,6 +147,7 @@ class GradeService:
         return self.get(grade_id)
 
     def delete(self, grade_id) -> None:
+        self.semesters.ensure_open(self.get(grade_id).course_id)
         affected = self.db.run("DELETE FROM grades WHERE id = ?", (grade_id,))
         if not affected:
             raise NotFoundError("Silinecek not bulunamadı.")
@@ -284,6 +290,7 @@ class GradeService:
         tek bir hata varsa hiçbir şey kaydedilmez. (eklenen, güncellenen) döner.
         """
         self._ensure_course(course_id)
+        self.semesters.ensure_open(course_id)
         date_value = self._exam_date(exam_date)
         enrolled = {s.id for s in (row.student for row in self.course_sheet(course_id))}
         existing = {

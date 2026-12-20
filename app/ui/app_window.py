@@ -17,6 +17,7 @@ from app.services import (
     GradeService,
     MessageService,
     ReportService,
+    SemesterService,
     StudentService,
 )
 from app.ui.common import configure_styles
@@ -57,6 +58,7 @@ class AppWindow(tk.Tk):
         self.auth_service = AuthService(db)
         self.enrollment_service = EnrollmentService(db)
         self.message_service = MessageService(db)
+        self.semester_service = SemesterService(db)
 
         self.current_user = None
         self.title(f"AkademiPusula  ·  {config.APP_NAME}")

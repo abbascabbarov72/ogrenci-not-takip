@@ -207,3 +207,26 @@ class Message:
             read_at=row.get("read_at"),
             recipient_count=int(row.get("recipient_count") or 0),
         )
+
+
+@dataclass(frozen=True)
+class Semester:
+    """Akademik dönem ve kapanış durumu."""
+
+    name: str
+    closed: bool = False
+    closed_at: str | None = None
+    course_count: int = 0
+
+    @property
+    def status(self) -> str:
+        return "Kapalı" if self.closed else "Açık"
+
+    @classmethod
+    def from_row(cls, row: dict) -> "Semester":
+        return cls(
+            name=row["name"],
+            closed=bool(row.get("closed")),
+            closed_at=row.get("closed_at"),
+            course_count=int(row.get("course_count") or 0),
+        )

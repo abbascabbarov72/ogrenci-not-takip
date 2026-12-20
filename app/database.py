@@ -91,7 +91,31 @@ MIGRATION_V2 = (
     "CREATE INDEX idx_messages_sender ON messages(sender_id)",
 )
 
-MIGRATIONS = {2: MIGRATION_V2}
+# Sürüm 3: dönem sonu kapanışı. Kapatılan dönemin derslerine not eklenemez ve
+# mevcut notlar değiştirilemez; kural hem servis katmanında hem de tetikleyicilerle
+# veritabanı düzeyinde uygulanır.
+_CLOSED_COURSE = (
+    "SELECT 1 FROM courses c JOIN semesters s ON s.name = c.semester "
+    "WHERE c.id = {ref} AND s.closed = 1"
+)
+MIGRATION_V3 = (
+    """CREATE TABLE semesters (
+        name       TEXT    PRIMARY KEY,
+        closed     INTEGER NOT NULL DEFAULT 0 CHECK (closed IN (0, 1)),
+        closed_at  TEXT
+    )""",
+    """INSERT OR IGNORE INTO semesters (name)
+       SELECT DISTINCT semester FROM courses WHERE semester <> ''""",
+    f"""CREATE TRIGGER trg_grades_closed_insert BEFORE INSERT ON grades
+        WHEN EXISTS ({_CLOSED_COURSE.format(ref="NEW.course_id")})
+        BEGIN SELECT RAISE(ABORT, 'DONEM_KAPALI'); END""",
+    f"""CREATE TRIGGER trg_grades_closed_update BEFORE UPDATE ON grades
+        WHEN EXISTS ({_CLOSED_COURSE.format(ref="OLD.course_id")})
+          OR EXISTS ({_CLOSED_COURSE.format(ref="NEW.course_id")})
+        BEGIN SELECT RAISE(ABORT, 'DONEM_KAPALI'); END""",
+)
+
+MIGRATIONS = {2: MIGRATION_V2, 3: MIGRATION_V3}
 SCHEMA_VERSION = max(MIGRATIONS)
 
 

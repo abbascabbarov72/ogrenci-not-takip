@@ -6,6 +6,7 @@ from app.services.enrollment_service import EnrollmentService
 from app.services.grade_service import GradeService
 from app.services.message_service import MessageService
 from app.services.report_service import ReportService
+from app.services.semester_service import SemesterService
 from app.services.student_service import StudentService
 
 __all__ = [
@@ -15,5 +16,6 @@ __all__ = [
     "GradeService",
     "MessageService",
     "ReportService",
+    "SemesterService",
     "StudentService",
 ]

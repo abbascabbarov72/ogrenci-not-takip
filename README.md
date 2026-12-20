@@ -1,5 +1,7 @@
 # AkademiPusula — Öğrenci Not Takip Sistemi
 
+[![CI](https://github.com/salem1213345/ogrenci-not-takip/actions/workflows/ci.yml/badge.svg)](https://github.com/salem1213345/ogrenci-not-takip/actions/workflows/ci.yml)
+
 > Arapça sürüm: [README.ar.md](README.ar.md)
 
 Python + Tkinter + SQLite ile geliştirilmiş, ek veritabanı sunucusu gerektirmeyen masaüstü

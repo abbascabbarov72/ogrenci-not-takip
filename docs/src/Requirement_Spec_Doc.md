@@ -286,12 +286,13 @@ Dokümanın izleyen bölümleri şu yapıdadır:
 
 | ID | Gereksinim | Öncelik | Kabul kriteri | Test |
 | --- | --- | --- | --- | --- |
-| FR-78 | Sistemde öğretmen ve öğrenciden ayrı bir "Öğrenci İşleri" hesap türü bulunmalıdır. | Must | Hesap oluşturulur, giriş yapar; panelde yalnızca Öğrenciler, Bölümler, Dersler ve Raporlar görünür. | `test_registrar.py`, `test_gui.py` |
+| FR-78 | Sistemde öğretmen ve öğrenciden ayrı bir "Öğrenci İşleri" hesap türü bulunmalıdır. | Must | Hesap oluşturulur, giriş yapar; panelde yalnızca Öğrenciler, Bölümler, Dersler, Ders Kayıtları ve Raporlar görünür. | `test_registrar.py`, `test_gui.py` |
 | FR-79 | Öğrenci İşleri öğrenci ekleyebilmeli, silebilmeli ve bilgilerini düzenleyebilmelidir. | Must | Öğrenciler ekranı tüm işlemlerle açılır. | `test_gui.py` |
 | FR-80 | Öğrenci İşleri bölüm tanımlayabilmeli, yeniden adlandırabilmeli ve silebilmelidir. | Must | Yinelenen ad reddedilir; ad değişince öğrenci kayıtları güncellenir; öğrencisi olan bölüm silinemez. | `test_registrar.py`, `test_gui.py` |
 | FR-81 | Öğrenci İşleri ders tanımlayabilmelidir; not ve yoklama giremez. | Must | Dersler ekranı açılır; Notlar/Devamsızlık ekranlarına geçiş engellenir. | `test_gui.py` |
 | FR-82 | Girişte hesap türü seçilmeli; hesap başka türdeyse giriş reddedilmelidir. | Must | Doğru tür mesajda belirtilir; bu bilgi yalnızca şifre doğruysa verilir. | `test_registrar.py`, `test_gui.py` |
 | FR-83 | Giriş ekranı Caps Lock açıkken uyarı göstermelidir. | Could | Şifre alanı altında "Caps Lock açık". | manuel |
+| FR-84 | Öğrenci İşleri öğrenciyi derse kaydedebilmeli ve kayıttan çıkarabilmelidir. | Must | Birden fazla öğrenci birlikte işlenir; notu olan öğrenci çıkarılamaz ve neden bildirilir. | `test_gui.py` |
 
 # 4. İşlevsel Olmayan Gereksinimler
 
@@ -649,7 +650,7 @@ Not ekranının 1. adımında dönem seçildiğinde dönem durumu ("açık" / "K
 | FR-65 – FR-68 (Dönem kapanışı) | 4.3.8, 5.2 | `test_semesters.py` | Karşılandı |
 | FR-69 – FR-73 (Devamsızlık) | 4.3.9, 5.2 | `test_attendance.py`, `test_integration.py` | Karşılandı |
 | FR-74 – FR-77 (Excel) | 4.7 | `test_excel_export.py`, `test_security.py` | Karşılandı |
-| FR-78 – FR-83 (Öğrenci İşleri, giriş türü) | 4.3.5, 5.2 | `test_registrar.py`, `test_gui.py` | Karşılandı |
+| FR-78 – FR-84 (Öğrenci İşleri, giriş türü) | 4.3.5, 5.2 | `test_registrar.py`, `test_gui.py` | Karşılandı |
 | NFR-01 – NFR-24 | 3, 7, 8 | Ölçüm, `test_performance.py`, `test_security.py`, CI | Karşılandı |
 
 # 9. Kabul Kriterleri

@@ -21,7 +21,7 @@ olmak üzere iki rol görünümü sunar.
 - **Rol görünümleri:** giriş ekranında "Kullanıcı Grubu" seçimi (Öğrenci / Öğretmen / Öğrenci İşleri); üst menülü
   öğretmen paneli, sol kenar çubuklu öğrenci portalı ve Öğrenci İşleri paneli.
 - **Öğrenci İşleri (v2.1):** öğrenci ekleme/silme/düzenleme, bölüm tanımlama (Bölümler ekranı),
-  ders tanımlama ve raporlar; not ve yoklama girişi öğretmende kalır.
+  ders tanımlama, öğrenciyi derse kaydetme (Ders Kayıtları ekranı) ve raporlar; not ve yoklama girişi öğretmende kalır.
 - **Öğrenci yönetimi:** ekleme, güncelleme, silme, numara/ad/bölüm/e-posta ile arama.
 - **Ders yönetimi:** ders kodu, ad, kredi, öğretim görevlisi ve dönem bilgisi.
 - **Not yönetimi:** Vize, Final, Ödev ve Proje notları; her sınav türü için varsayılan ağırlık.
@@ -37,7 +37,7 @@ olmak üzere iki rol görünümü sunar.
 - **Veri güvenliği:** SQLite yabancı anahtar kısıtları, silme işlemlerinde otomatik cascade,
   menüden veritabanı yedeği alma.
 - **Demo veri:** ayrı demo veritabanında 4 öğretmen, 30 öğrenci, 8 ders, notlar, mesajlar ve yoklama.
-- **Test ve kalite:** 370 pytest testi (GUI testleri dahil), iş katmanında %100 kapsam,
+- **Test ve kalite:** 371 pytest testi (GUI testleri dahil), iş katmanında %100 kapsam,
   `flake8`, `pylint`, `bandit`, `pip-audit`; Windows + Linux × Python 3.11-3.13 CI matrisi.
 
 ![Notlar sekmesi](docs/ekran-notlar.png)
@@ -205,7 +205,7 @@ ogrenci-not-takip/
 │   │   └── excel_export.py     # xlsx yazımı, formül enjeksiyonu koruması
 │   └── ui/                     # Tkinter ekranları (giriş, öğretmen paneli, portal,
 │                               # notlar, devamsızlık, raporlar, mesajlar)
-├── tests/                      # 370 pytest testi (GUI, güvenlik, performans dahil)
+├── tests/                      # 371 pytest testi (GUI, güvenlik, performans dahil)
 ├── tools/                      # benchmark.py, doküman/diyagram/ekran görüntüsü betikleri
 ├── docs/
 │   ├── src/                    # Doküman kaynakları (Markdown + Project_Definition.txt)
@@ -256,7 +256,7 @@ python -m pylint app main.py
 
 | Metrik | Sonuç |
 | --- | --- |
-| pytest | **369 geçti, 1 atlandı** (370 test) |
+| pytest | **371 geçti, 1 atlandı** (371 test) |
 | Kapsam (iş katmanı, `app/ui` hariç) | **%100** (CI eşiği %98) |
 | Arayüz kapsamı (GUI testleri) | **%79** |
 | flake8 | **0 uyarı** (satır ≤ 100, karmaşıklık ≤ 12) |
@@ -275,9 +275,9 @@ Beş teslim dokümanı `docs/deliverables/` altındadır:
 | --- | --- | --- |
 | [`Project_Definition.txt`](docs/deliverables/Project_Definition.txt) | Proje tanımı, konu, amaç, araçlar | - |
 | [`Coding_Standards.pdf`](docs/deliverables/Coding_Standards.pdf) | Kodlama ve kalite standartları | 13 |
-| [`Requirement_Spec_Doc.pdf`](docs/deliverables/Requirement_Spec_Doc.pdf) | 83 işlevsel + 24 işlevsel olmayan gereksinim, arayüz görüntüleri | 27 |
+| [`Requirement_Spec_Doc.pdf`](docs/deliverables/Requirement_Spec_Doc.pdf) | 84 işlevsel + 24 işlevsel olmayan gereksinim, arayüz görüntüleri | 27 |
 | [`Design_Doc.pdf`](docs/deliverables/Design_Doc.pdf) | Mimari, servisler, şema sürümleri, güvenlik/performans, 15 tasarım kararı | 32 |
-| [`Test_Results_Doc.pdf`](docs/deliverables/Test_Results_Doc.pdf) | 370 test, kapsam, CI, hata günlüğü | 20 |
+| [`Test_Results_Doc.pdf`](docs/deliverables/Test_Results_Doc.pdf) | 371 test, kapsam, CI, hata günlüğü | 20 |
 
 PDF'ler Markdown kaynaklarından üretilir. Yeniden üretmek için (Edge veya Chrome gerekir):
 

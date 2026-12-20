@@ -321,3 +321,33 @@ def test_login_role_selector_blocks_wrong_role(window):
     view.submit()
     window.update_idletasks()
     assert window.current_user is not None and window.current_user.is_teacher
+
+
+def test_registrar_enrolls_and_unenrolls_students(window, monkeypatch):
+    from tkinter import messagebox  # pylint: disable=import-outside-toplevel
+
+    monkeypatch.setattr(messagebox, "askyesno", lambda *a, **k: True)
+    errors = []
+    monkeypatch.setattr(messagebox, "showerror", lambda *a, **k: errors.append(a))
+    _login(window, "ogrenciisleri")
+    window.show_page("enrollments")
+    tab = window.enrollments_tab
+    course = window.course_service.list()[0]
+    tab.select_course(course.id)
+    service = window.enrollment_service
+    before = len(service.students_of(course.id))
+    outsiders = list(tab.others_tree.get_children())[:2]
+    tab.others_tree.selection_set(outsiders)
+    tab.enroll_selected()
+    assert len(service.students_of(course.id)) == before + 2
+    assert all(tab.enrolled_tree.exists(iid) for iid in outsiders)
+    # Notu olmayan yeni kayıtlar çıkarılabilir; notu olan öğrenci çıkarılamaz.
+    graded = next(r.student.id for r in window.grade_service.course_sheet(course.id)
+                  if r.grades)
+    tab.enrolled_tree.selection_set([*outsiders, str(graded)])
+    tab.unenroll_selected()
+    assert len(service.students_of(course.id)) == before
+    assert service.is_enrolled(graded, course.id)
+    assert errors and "notları var" in str(errors[0])
+    tab.search_var.set("zzzz-yok")
+    assert not tab.others_tree.get_children() and not tab.enrolled_tree.get_children()

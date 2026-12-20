@@ -8,7 +8,8 @@ sürüm numaraları [Semantic Versioning](https://semver.org/lang/tr/) kurallar�
 ### Eklendi
 - **Öğrenci İşleri rolü:** girişte üçüncü hesap türü. Öğrenci ekleme, silme ve
   bilgilerini düzenleme, **Bölümler** ekranında bölüm tanımlama (ekle / yeniden adlandır /
-  sil; öğrencisi olan bölüm silinemez), ders tanımlama ve raporlar. Not ve yoklama
+  sil; öğrencisi olan bölüm silinemez), ders tanımlama, **Ders Kayıtları** ekranında
+  öğrenciyi derse kaydetme / kayıttan çıkarma (çoklu seçim) ve raporlar. Not ve yoklama
   girişi öğretmende kalır. Şema sürüm 5 (`users.role` artık `registrar` de alır,
   `departments` tablosu). Demo hesabı: `ogrenciisleri` / `1234`.
 - **Yeni giriş sayfası:** "Kullanıcı Grubu" seçimi (Öğrenci / Öğretmen / Öğrenci İşleri), seçilen
@@ -34,7 +35,7 @@ sürüm numaraları [Semantic Versioning](https://semver.org/lang/tr/) kurallar�
 ### Değişti
 - CI: Ubuntu + Windows × Python 3.11 / 3.12 / 3.13 matrisi, iş katmanı kapsam eşiği
   %98, ayrı kalite işi (flake8, pylint, bandit, pip-audit).
-- İş katmanı kapsamı %96'dan **%100**'e çıktı; test sayısı 222'den **370**'e.
+- İş katmanı kapsamı %96'dan **%100**'e çıktı; test sayısı 222'den **371**'e.
 - Ana README Türkçe oldu; Arapça sürüm `README.ar.md`.
 - Teslim dokümanları (SRS, Tasarım, Test, Kodlama Standartları) sürüm 2.1'e göre
   güncellendi (#10).

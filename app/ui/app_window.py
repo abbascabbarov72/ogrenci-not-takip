@@ -26,6 +26,7 @@ from app.ui.attendance_tab import AttendanceTab
 from app.ui.common import configure_styles
 from app.ui.courses_tab import CoursesTab
 from app.ui.departments_tab import DepartmentsTab
+from app.ui.enrollments_tab import EnrollmentsTab
 from app.ui.dashboard import GradeReportTab, TeacherHomeTab
 from app.ui.dialogs import ChangePasswordDialog, TeacherAccountDialog
 from app.ui.grades_tab import GradesTab
@@ -53,9 +54,10 @@ REGISTRAR_PAGES = (
     ("students", "Öğrenciler"),
     ("departments", "Bölümler"),
     ("courses", "Dersler"),
+    ("enrollments", "Ders Kayıtları"),
     ("reports", "Raporlar"),
 )
-NAV_ORDER = TEACHER_PAGES[:3] + (("departments", "Bölümler"),) + TEACHER_PAGES[3:]
+NAV_ORDER = TEACHER_PAGES + tuple(p for p in REGISTRAR_PAGES if p not in TEACHER_PAGES)
 
 
 class AppWindow(tk.Tk):
@@ -148,6 +150,7 @@ class AppWindow(tk.Tk):
         self.students_tab = StudentsTab(self.notebook, self)
         self.courses_tab = CoursesTab(self.notebook, self)
         self.departments_tab = DepartmentsTab(self.notebook, self)
+        self.enrollments_tab = EnrollmentsTab(self.notebook, self)
         self.grades_tab = GradesTab(self.notebook, self)
         self.attendance_tab = AttendanceTab(self.notebook, self)
         self.report_tab = GradeReportTab(self.notebook, self)
@@ -158,6 +161,7 @@ class AppWindow(tk.Tk):
             "students": self.students_tab,
             "courses": self.courses_tab,
             "departments": self.departments_tab,
+            "enrollments": self.enrollments_tab,
             "grades": self.grades_tab,
             "attendance": self.attendance_tab,
             "report": self.report_tab,
@@ -238,6 +242,7 @@ class AppWindow(tk.Tk):
         self.students_tab.reset()
         self.courses_tab.reset()
         self.departments_tab.reset()
+        self.enrollments_tab.reset()
         self.show_entry()
         self.set_status(f"{name} oturumu kapatıldı.")
 

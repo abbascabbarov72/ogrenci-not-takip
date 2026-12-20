@@ -150,14 +150,21 @@ Dosyalar varsayılan olarak `cikti/` klasörüne kaydedilir; **Çıktı Klasör�
 
 ![Bölümler ekranı](ekran-isleri-bolumler.png)
 
-Öğrenci İşleri panelinde **Öğrenciler**, **Bölümler**, **Dersler** ve **Raporlar** ekranları
-vardır. Not ve yoklama girişi yalnızca öğretmendedir.
+Öğrenci İşleri panelinde **Öğrenciler**, **Bölümler**, **Dersler**, **Ders Kayıtları** ve
+**Raporlar** ekranları vardır. Not ve yoklama girişi yalnızca öğretmendedir.
 
 - **Öğrenciler:** öğrenci ekleme, bilgilerini güncelleme, silme ve portal hesabı açma /
   şifre sıfırlama. Bölüm listesi tanımlı bölümlerden gelir.
 - **Bölümler:** bölüm adı yazılıp **Ekle**. Listeden seçip ad değiştirilirse o bölümdeki
   öğrencilerin kaydı da güncellenir. Öğrencisi olan bölüm silinemez.
 - **Dersler:** ders tanımlama ve sorumlu öğretmen atama.
+- **Ders Kayıtları:** üstten ders seçilir. Solda derse kayıtlı, sağda kayıtlı olmayan
+  öğrenciler listelenir. Sağdan öğrenci seçip **Derse Kaydet**, soldan seçip **Kayıttan
+  Çıkar**. Ctrl/Shift ile birden fazla öğrenci seçilebilir; çift tıklama da derse kaydeder.
+  Notu olan öğrenci dersten çıkarılamaz. Kaydedilen öğrenci öğretmenin Notlar ve
+  Devamsızlık ekranlarında hemen görünür.
+
+![Ders Kayıtları ekranı](ekran-isleri-kayitlar.png)
 - **Hesaplar:** Menü → **Hesap → Öğretmen Hesabı Ekle / Öğrenci İşleri Hesabı Ekle**.
 
 ## 6. Sık Sorulan Sorular

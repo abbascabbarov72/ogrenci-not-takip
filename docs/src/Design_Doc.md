@@ -47,7 +47,7 @@ bir araya getirir. Veri yerel SQLite dosyasında tutulur; internet veya sunucu g
 | Dönem kapanışı (v2.1) | `SemesterService`, `GradesTab` | Dönem filtresi, not kilidi |
 | Devamsızlık (v2.1) | `AttendanceService`, `AttendanceTab` | Haftalık yoklama, DZ işaretleme |
 | Veri yönetimi | `Database`, `demo_data.py` | Şema, sürüm geçişi, transaction, yedek, demo |
-| Kalite | `tests/`, CI | 370 test, %100 iş katmanı kapsamı, statik analiz, güvenlik taraması |
+| Kalite | `tests/`, CI | 371 test, %100 iş katmanı kapsamı, statik analiz, güvenlik taraması |
 
 ## 2.3 Bağlam Diyagramı
 
@@ -310,7 +310,7 @@ Kural sabitleri `app/config.py` içindedir: `TERM_WEEKS = 14`, `ABSENCE_LIMIT_RA
 | `rename(id, name)` | `Department` | Aynı işlemde `students.department` de güncellenir |
 | `delete(id)` | `None` | Bölümde öğrenci varsa reddedilir |
 
-`StudentService.add/update`, yeni bir bölüm adı girildiğinde onu `departments` tablosuna da kaydeder. `AuthService.create_registrar` Öğrenci İşleri hesabı açar; `authenticate(username, password, role)` girişte seçilen türü denetler ve tür uyuşmazlığını yalnızca şifre doğruysa bildirir (kullanıcı bilgisi sızmaz). Arayüzde `AppWindow.role_pages()` role göre üst menüyü belirler: Öğrenci İşleri yalnızca Öğrenciler, Bölümler, Dersler ve Raporlar ekranlarını görür; not ve yoklama ekranlarına geçiş engellenir.
+`StudentService.add/update`, yeni bir bölüm adı girildiğinde onu `departments` tablosuna da kaydeder. `AuthService.create_registrar` Öğrenci İşleri hesabı açar; `authenticate(username, password, role)` girişte seçilen türü denetler ve tür uyuşmazlığını yalnızca şifre doğruysa bildirir (kullanıcı bilgisi sızmaz). Arayüzde `AppWindow.role_pages()` role göre üst menüyü belirler: Öğrenci İşleri yalnızca Öğrenciler, Bölümler, Dersler, Ders Kayıtları (`enrollments_tab.py`, `EnrollmentService` üzerinden) ve Raporlar ekranlarını görür; not ve yoklama ekranlarına geçiş engellenir.
 
 ## 4.4 Not Girişi Sıra Diyagramı
 
@@ -854,7 +854,7 @@ Güvenlik kontrol listesi, bandit bulguları ve yapılan düzeltmeler `docs/guve
 | FR-65 – FR-68 | `SemesterService`, tetikleyiciler, `GradesTab` | `test_semesters.py` |
 | FR-69 – FR-73 | `AttendanceService`, `AttendanceTab` | `test_attendance.py` |
 | FR-74 – FR-77 | `excel_export.py`, `ReportService` | `test_excel_export.py` |
-| FR-78 – FR-83 | `DepartmentService`, `AuthService`, `departments_tab.py`, `login.py` | `test_registrar.py`, `test_gui.py` |
+| FR-78 – FR-84 | `DepartmentService`, `AuthService`, `departments_tab.py`, `login.py` | `test_registrar.py`, `test_gui.py` |
 
 ## 12.3 Sözlük
 

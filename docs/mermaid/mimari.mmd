@@ -1,39 +1,52 @@
 flowchart TB
-    subgraph sunum["Sunum Katmanı - Tkinter"]
-        t1["Öğrenciler sekmesi"]
-        t2["Dersler sekmesi"]
-        t3["Notlar sekmesi"]
-        t4["Raporlar sekmesi"]
+    subgraph sunum["Sunum Katmanı - Tkinter (app/ui)"]
+        l["Giriş / İlk kurulum"]
+        t["Öğretmen paneli<br/>Dersler · Öğrenciler · Notlar<br/>Devamsızlık · Not Dökümü · Raporlar · Mesajlar"]
+        p["Öğrenci portalı<br/>Derslerim · Notlarım · Not Ortalamam · Mesajlar"]
     end
 
     subgraph is["İş Katmanı - app/services"]
-        s1["StudentService"]
-        s2["CourseService"]
+        a["AuthService"]
+        s1["StudentService · CourseService<br/>EnrollmentService"]
         s3["GradeService"]
-        s4["ReportService"]
-        g["grading.py<br/>saf hesaplama fonksiyonları"]
+        se["SemesterService"]
+        at["AttendanceService"]
+        m["MessageService"]
+        r["ReportService + excel_export"]
+        g["grading.py<br/>saf hesaplama"]
         v["validators.py<br/>girdi doğrulama"]
     end
 
-    db[("SQLite<br/>data/notlar.db")]
-    out["Çıktılar<br/>PDF (fpdf2) · CSV (csv)"]
-    test["pytest · flake8 · pylint"]
+    db[("SQLite · şema sürüm 4<br/>tetikleyiciler + kısıtlar")]
+    out["Çıktılar<br/>PDF (fpdf2) · CSV · Excel (openpyxl)"]
+    test["pytest · GUI (xvfb) · flake8 · pylint · bandit · pip-audit"]
 
-    t1 --> s1
-    t2 --> s2
-    t3 --> s3
-    t4 --> s4
+    l --> a
+    t --> s1
+    t --> s3
+    t --> se
+    t --> at
+    t --> r
+    t --> m
+    p --> s3
+    p --> at
+    p --> m
 
-    s1 --> db
-    s2 --> db
-    s3 --> db
-    s4 --> db
-
-    s1 --> v
-    s2 --> v
-    s3 --> v
+    s3 --> se
+    s3 --> at
+    at --> se
     s3 --> g
-    s4 --> g
-    s4 --> out
+    r --> s3
+    r --> out
+    s1 --> v
+    s3 --> v
+    a --> v
+
+    a --> db
+    s1 --> db
+    s3 --> db
+    se --> db
+    at --> db
+    m --> db
 
     test -.->|"doğrular"| is

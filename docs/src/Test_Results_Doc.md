@@ -11,11 +11,12 @@ Doküman; her test grubunu bir gereksinimle, her hata kaydını bir düzeltmeyle
 | Kapsam içi | Kapsam dışı |
 | --- | --- |
 | `app/database.py`, `models.py`, `grading.py`, `validators.py` | Üçüncü taraf kütüphanelerin iç testleri |
-| `app/services/*` (öğrenci, ders, not, rapor) | İşletim sistemi ve donanım testleri |
-| `app/demo_data.py` | Yük/Stres testi (10.000+ kayıt) |
-| `main.py` CLI davranışı (dolaylı) | Ağ/güvenlik sızma testi (uygulama ağ kullanmaz) |
-| Arayüz duman testi (manuel) | Otomatik UI testi (CI'da görüntü sunucusu yok) |
-| PDF/CSV çıktı üretimi | Yazıcı/Donanım uyumluluğu |
+| `app/services/*` (öğrenci, ders, not, rapor, hesap, kayıt, mesaj, dönem, devamsızlık, Excel) | İşletim sistemi ve donanım testleri |
+| `app/demo_data.py`, şema geçişleri (sürüm 1→4) | Stres testi (10.000+ öğrenci) |
+| `app/ui/*` otomatik GUI testleri (Tkinter, xvfb) | Ağ sızma testi (uygulama ağ kullanmaz) |
+| Güvenlik testleri (SQL enjeksiyonu, parola, yetki, formül enjeksiyonu) | Yazıcı/Donanım uyumluluğu |
+| Performans ölçümü (1.000 / 5.000 öğrenci) | Gerçek kullanıcılarla UAT (ekip tarafından yapılacak, bkz. HK-07) |
+| PDF/CSV/Excel çıktı üretimi | |
 
 ## 1.3 Test Yaklaşımı
 
@@ -23,9 +24,11 @@ Test piramidinin üç katmanı kullanılmıştır:
 
 1. **Birim testleri:** Saf hesaplama (`grading.py`), doğrulama (`validators.py`) ve model davranışları. Hızlı, izole, dış bağımlılık yok.
 2. **Entegrasyon testleri:** Servisler + gerçek SQLite (geçici dosya). CRUD, transaction, cascade, rapor üretimi.
-3. **Sistem / duman testi:** Uygulamanın gerçek Tkinter penceresiyle açılması, dört sekmenin gezilmesi, demo ve boş veritabanı senaryoları.
+3. **Sistem / GUI testleri:** Gerçek Tkinter penceresinde giriş, öğretmen paneli, dönem kilidi, devamsızlık ekranı ve öğrenci portalının otomatik olarak gezilmesi (`test_gui.py`, `test_demo_login_panel.py`); uçtan uca senaryolar (`test_integration.py`).
+4. **Sınır değer ve güvenlik testleri:** Tüm sayısal ve metin alanlarının alt/üst sınırları (`test_boundaries.py`), güvenlik kontrolleri (`test_security.py`).
+5. **Performans ölçümü:** `tools/benchmark.py` ve `test_performance.py` (300 öğrencilik duman ölçümü, `slow` işaretli).
 
-Buna ek olarak **statik analiz** (flake8, pylint) ve **CI kalite kapısı** uygulanır. Testler " Arrange–Act–Assert" düzenine ve açıklayıcı isimlendirmeye uyar; her test bağımsız geçici veritabanı kullanır.
+Buna ek olarak **statik analiz** (flake8, pylint), **güvenlik taraması** (bandit, pip-audit) ve **CI kalite kapısı** uygulanır. Testler " Arrange–Act–Assert" düzenine ve açıklayıcı isimlendirmeye uyar; her test bağımsız geçici veritabanı kullanır.
 
 # 2. Test Ortamı
 
@@ -33,22 +36,22 @@ Buna ek olarak **statik analiz** (flake8, pylint) ve **CI kalite kapısı** uygu
 
 | Öğe | Değer |
 | --- | --- |
-| İşletim sistemi | Windows 11 (10.0.26200), 64-bit |
-| Mimari | AMD64 |
-| Python | 3.15.1 (CPython, MSC v.1951 64-bit) |
-| pytest | 9.2.0 |
-| pytest-cov / coverage | 7.17.0 |
-| flake8 | 7.5.0 (pycodestyle 2.15.0, pyflakes 4.1.0, mccabe 0.7.0) |
+| İşletim sistemi | Windows 11 Pro, 64-bit (yerel); CI: Ubuntu + Windows |
+| Python | 3.12.10 (yerel); CI: 3.11, 3.12, 3.13 |
+| pytest / pytest-cov / coverage | 9.2.0 / 7.1.0 / 7.17.0 |
+| flake8 | 7.5.0 |
 | pylint | 4.1.3 |
-| fpdf2 | 2.8.9 |
+| bandit / pip-audit | 1.9.4 / 2.10.1 |
+| fpdf2 / openpyxl | 2.8.9 / 3.1.5 |
 | SQLite | Python `sqlite3` modülü (yerel) |
-| Test tarihi | 31.10.2026 |
+| Test tarihi | 20.12.2026 |
 
 ## 2.2 Test Verisi
 
 - Her test `tmp_path` altında yeni bir SQLite dosyası oluşturur; testler arası veri paylaşımı yoktur.
 - Ortak `sample` fixture'ı bir öğrenci, iki ders ve üç not üretir.
-- Demo veri testi 6 öğrenci, 5 ders ve 40 not yükler.
+- Demo veri testi 4 öğretmen, 8 ders, 30 öğrenci, notlar, mesajlar ve 10 haftalık yoklama yükler.
+- Güvenlik ve sınır testleri kötü niyetli girdiler (`' OR 1=1 --`, `=HYPERLINK(...)`) ve sınır değerler (0, 100, 100.01, 14. hafta, 15. hafta) kullanır.
 - Tarih içeren testlerde sabit tarih (`2026-10-01`, `2026-11-01`) kullanılır; sistem saatine bağımlılık en aza indirilir.
 
 ## 2.3 Çalıştırma Komutları
@@ -60,9 +63,14 @@ python -m pytest -q
 # Kapsam ile
 python -m pytest --cov=app --cov-report=term-missing
 
-# Statik analiz
-python -m flake8 app tests main.py
+# GUI testleri ve arayüz kapsamı
+python -m pytest tests/test_gui.py --cov=app/ui --cov-config=.coveragerc-ui
+
+# Statik analiz ve güvenlik
+python -m flake8 app tests main.py tools
 python -m pylint app main.py
+python -m bandit -r app main.py -q
+python -m pip_audit -r requirements.txt -r requirements-dev.txt
 ```
 
 # 3. Test Özeti
@@ -71,60 +79,72 @@ python -m pylint app main.py
 
 | Metrik | Sonuç | Hedef | Durum |
 | --- | --- | --- | --- |
-| Toplanan test | 106 | ≥ 100 | Karşılandı |
-| Geçen test | 106 | 106 | Karşılandı |
+| Toplanan test | 352 | ≥ 300 | Karşılandı |
+| Geçen test | 351 | Tümü | Karşılandı |
 | Başarısız test | 0 | 0 | Karşılandı |
-| Atlanan test | 0 | 0 | Karşılandı |
-| Toplam süre | ≈ 5.2 s | < 60 s | Karşılandı |
-| İş katmanı kapsamı (`app/ui` hariç) | %97 (588/606 satır) | ≥ %90 | Karşılandı |
+| Atlanan test | 1 (`data/demo.db` yoksa demo paneli testi) | - | Bilgi |
+| Toplam süre | ≈ 135 s (GUI testleri dahil) | < 5 dk | Karşılandı |
+| İş katmanı kapsamı (`app/ui` hariç) | %100 (1.521/1.521 satır) | ≥ %98 (CI eşiği) | Karşılandı |
+| Arayüz katmanı kapsamı | %79 (2.232/2.836 satır) | Raporlanır | Bilgi |
 | flake8 uyarısı | 0 | 0 | Karşılandı |
 | pylint puanı | 10.00 / 10 | ≥ 9.00 | Karşılandı |
+| bandit bulgusu | 0 | 0 | Karşılandı |
+| pip-audit açığı | 0 | 0 | Karşılandı |
 
 ## 3.2 Test Dağılımı
 
 | Test dosyası | Test sayısı | Odak |
 | --- | --- | --- |
-| `tests/test_grading.py` | 30 | Ağırlıklı ortalama, harf sınırları, katsayı, GNO, biçimlendirme |
-| `tests/test_grades.py` | 23 | Not CRUD, varsayılan ağırlık, tarih, karne, sınıf özeti |
-| `tests/test_students.py` | 18 | Öğrenci CRUD, arama, benzersizlik, e-posta |
-| `tests/test_courses.py` | 18 | Ders CRUD, kod normalizasyonu, kredi, arama |
-| `tests/test_reports.py` | 8 | CSV içeriği, PDF üretimi, klasör oluşturma, önizleme |
+| `tests/test_boundaries.py` | 84 | Tüm alanların sınır değerleri, parola politikası, kayıt kuralları |
+| `tests/test_grading.py` | 30 | Ağırlıklı ortalama, harf sınırları, katsayı, GNO |
+| `tests/test_attendance.py` | 29 | Yoklama, 4/5 hafta sınırı, DZ, kapalı dönem, Excel listesi |
+| `tests/test_grades.py` | 28 | Not CRUD, varsayılan ağırlık, karne, sınıf özeti |
+| `tests/test_security.py` | 27 | SQL enjeksiyonu, PBKDF2, kullanıcı adı sızıntısı, yetki, formül enjeksiyonu |
+| `tests/test_auth.py` | 21 | İlk kurulum, giriş, öğrenci hesabı, şifre değiştirme |
+| `tests/test_students.py` | 18 | Öğrenci CRUD, arama, benzersizlik |
+| `tests/test_courses.py` | 18 | Ders CRUD, kod normalizasyonu, kredi |
+| `tests/test_demo_data.py` | 16 | Demo veritabanı, idempotentlik, gerçek veriyi koruma |
+| `tests/test_semesters.py` | 13 | Dönem listesi, kapatma/açma, tetikleyiciler, ders taşıma |
+| `tests/test_gui.py` | 12 | Giriş, öğretmen sekmeleri, dönem kilidi, devamsızlık ekranı, portal |
+| `tests/test_messages.py` | 10 | Mesaj hedefleri, okunmamış sayısı, ders kaydı |
+| `tests/test_reports.py` | 9 | CSV, PDF, önizleme |
+| `tests/test_grade_sheet.py` | 9 | Toplu not girişi, tek işlem |
+| `tests/test_demo_login_panel.py` | 8 | Giriş ekranı demo paneli |
 | `tests/test_database.py` | 6 | Şema, FK, cascade, rollback |
-| `tests/test_demo_data.py` | 3 | Demo yükleme, idempotentlik, rapor üretilebilirliği |
-| **Toplam** | **106** | - |
+| `tests/test_excel_export.py` | 5 | xlsx sayfaları, Türkçe karakter, başlıklar |
+| `tests/test_migration.py` | 5 | Sürüm 1 veritabanının taşınması, otomatik yedek, geri alma |
+| `tests/test_integration.py` | 3 | Uçtan uca: not → devamsızlık → dönem kapanışı → Excel, Türkçe yol |
+| `tests/test_performance.py` | 1 | 300 öğrencide rapor süreleri (`slow`) |
+| **Toplam** | **352** | - |
 
 ## 3.3 Kapsam Detayı
 
 ```text
-Name                              Stmts   Miss  Cover   Missing
----------------------------------------------------------------
-app\__init__.py                       2      0   100%
-app\config.py                        12      0   100%
-app\database.py                      48      1    98%   58
-app\demo_data.py                     20      0   100%
-app\errors.py                         3      0   100%
-app\grading.py                       41      2    95%   48, 56
-app\models.py                        53      0   100%
-app\services\__init__.py              5      0   100%
-app\services\course_service.py       47      4    91%   49-50, 79-80
-app\services\grade_service.py        96      4    96%   84-85, 93, 154
-app\services\report_service.py      176      5    97%   53, 70, 174, 323, 351
-app\services\student_service.py      49      0   100%
-app\validators.py                    54      2    96%   31, 40
----------------------------------------------------------------
-TOTAL                               606     18    97%
+Name                                 Stmts   Miss  Cover
+--------------------------------------------------------
+app\config.py                           17      0   100%
+app\database.py                         88      0   100%
+app\demo_data.py                       198      0   100%
+app\grading.py                          41      0   100%
+app\models.py                          147      0   100%
+app\validators.py                       85      0   100%
+app\services\attendance_service.py      69      0   100%
+app\services\auth_service.py            97      0   100%
+app\services\course_service.py          74      0   100%
+app\services\enrollment_service.py      34      0   100%
+app\services\excel_export.py            46      0   100%
+app\services\grade_service.py          201      0   100%
+app\services\message_service.py         96      0   100%
+app\services\report_service.py         210      0   100%
+app\services\semester_service.py        42      0   100%
+app\services\student_service.py         57      0   100%
+--------------------------------------------------------
+TOTAL (diğer küçük dosyalar dahil)    1521      0   100%
 ```
 
-**Kapsam dışı bırakılan satırların yorumu**
+v1'de kapsam dışı kalan satırlar (font yedeği, güncelleme çakışmaları, uzunluk aşımı) `test_boundaries.py` ile kapatılmıştır. `GradeService.delete` içindeki ulaşılamayan dal kaldırılmış (HK-03); `student_report` içinde mantıksal olarak ulaşılamayan tek satır `# pragma: no cover` ile işaretlenmiştir.
 
-- `database.py:58` – `connection` özelliğinin doğrudan kullanılmadığı dal.
-- `grading.py:48, 56` – Harf ölçeğinde hiçbir eşiğe uymayan teorik `return` yolları (0 altı puan servis tarafından engellenir).
-- `course_service.py:49-50, 79-80` – Güncelleme sırasında oluşabilecek benzersizlik hatası ve `count` dalı.
-- `grade_service.py:84-85, 93, 154` – Güncelleme çakışması, bulunamayan silme ve `None` ortalama dalı.
-- `report_service.py:53, 70, 174, 323, 351` – Font fallback, kısaltma, boş karne ve boş sınıf dalları.
-- `validators.py:31, 40` – Uzunluk aşımı hata yolları.
-
-Arayüz (`app/ui/*`) kapsam dışıdır; gerekçesi ve manuel doğrulaması bölüm 4.6'da açıklanmıştır.
+**Arayüz kapsamı (%79):** En yüksek `login.py` (%97) ve `student_portal.py` (%95); en düşük `forms.py` (%54) ve `students_tab.py` (%64). Kalan satırlar çoğunlukla hata kutusu ve dosya kaydetme diyaloğu dallarıdır; bu dallar servis katmanında zaten test edilmektedir.
 
 # 4. Test Yürütme Detayları
 
@@ -236,7 +256,7 @@ Arayüz (`app/ui/*`) kapsam dışıdır; gerekçesi ve manuel doğrulaması böl
 | TC-DEMO-02 | Idempotentlik | İkinci çalıştırma 0 ekler | 0 | Geçti |
 | TC-DEMO-03 | Rapor üretilebilirliği | 6 özet, Geçti ve Kaldı birlikte | Doğru | Geçti |
 
-## 4.8 Arayüz Duman Testi (Manuel)
+## 4.8 Arayüz Duman Testi (Manuel, v1)
 
 Otomatik UI testi CI'da çalıştırılmaz (görüntü sunucusu yok). Bunun yerine aşağıdaki manuel duman testi uygulanmıştır:
 
@@ -306,20 +326,27 @@ Your code has been rated at 10.00/10
 
 ## 4.10 CI Yürütmesi
 
-`.github/workflows/ci.yml` her `push` (main) ve `pull_request` olayında şu adımları çalıştırır:
+`.github/workflows/ci.yml` her `push` (main) ve `pull_request` olayında iki iş çalıştırır:
 
-1. Depoyu çek (`actions/checkout@v4`),
-2. Python 3.12 kur (`actions/setup-python@v5`, pip cache),
-3. `requirements-dev.txt` ile bağımlılıkları kur,
-4. `pytest --cov=app --cov-report=term-missing`,
-5. `flake8 app tests main.py`,
-6. `pylint app main.py`.
+**test** (matris: Ubuntu + Windows × Python 3.11 / 3.12 / 3.13 = 6 kombinasyon)
 
-Adımlardan biri başarısız olursa iş akışı başarısız olur ve birleştirme engellenir. CI, yerel ortamdan bağımsız olarak aynı test setini doğrular.
+1. Depoyu çek, Python'u kur (pip cache),
+2. `requirements-dev.txt` ile bağımlılıkları kur,
+3. Linux'ta `xvfb-run` ile, Windows'ta doğrudan tüm testler + `--cov-fail-under=98`,
+4. Linux / 3.12'de arayüz kapsamı ayrıca raporlanır.
 
-## 4.11 Yürütme ve Kapsam Çıktıları
+**quality**
 
-Testlerin yerel yürütmesi ve kapsam raporu aşağıdadır.
+1. `flake8 app tests main.py tools`,
+2. `pylint app main.py`,
+3. `bandit -r app main.py`,
+4. `pip-audit -r requirements.txt -r requirements-dev.txt`.
+
+Adımlardan biri başarısız olursa iş akışı kırmızı olur. README'deki CI rozeti son durumu gösterir.
+
+## 4.11 Yürütme ve Kapsam Çıktıları (v1 ekran görüntüleri)
+
+Aşağıdaki ekran görüntüleri v1 izleme teslimindeki yürütmeye aittir; güncel çıktı Bölüm 7.1'dedir.
 
 ![pytest çıktısı](../test-pytest.png)
 <p class="caption">Şekil 4.5 — pytest yürütmesi: 106 test, 0 başarısız, 5.17 s</p>
@@ -327,15 +354,30 @@ Testlerin yerel yürütmesi ve kapsam raporu aşağıdadır.
 ![Kapsam tablosu](../test-kapsam.png)
 <p class="caption">Şekil 4.6 — Modül bazında kapsam: toplam %97 (588/606 satır)</p>
 
+## 4.12 Sürüm 2.0 / 2.1 Test Grupları
+
+| Grup | Dosya | Örnek test senaryoları | Sonuç |
+| --- | --- | --- | --- |
+| Dönem kapanışı | `test_semesters.py` | Kapalı dönemde not ekleme/güncelleme/silme reddi; doğrudan SQL'de tetikleyici `DONEM_KAPALI`; yeniden açınca düzenleme; kapalı dersi taşıma reddi; raporlar çalışmaya devam eder | 13/13 geçti |
+| Devamsızlık | `test_attendance.py` | 4 hafta → geçer, 5 hafta → DZ; hafta 0 ve 15 reddi; kayıtsız öğrenci reddi; UPSERT; DZ'nin GNO'ya etkisi; kapalı dönemde yoklama reddi | 29/29 geçti |
+| Excel | `test_excel_export.py` | Karne, sınıf (iki sayfa), devamsızlık listesi; Türkçe karakter; başlık satırı | 5/5 geçti |
+| Sınır değer | `test_boundaries.py` | Puan -0.01 / 0 / 100 / 100.01; kredi 0/1/10/11; öğrenci no 2/3/20/21 karakter; parola 7/8 karakter | 84/84 geçti |
+| Güvenlik | `test_security.py` | `' OR 1=1 --` aramaları; parola özetinin düz metin içermemesi; aynı parolaya farklı tuz; bilinmeyen kullanıcıda aynı mesaj; başkasının mesajını açamama; `=`/`+`/`-`/`@` hücre kaçışı | 27/27 geçti |
+| GUI | `test_gui.py` | İlk kurulum → öğretmen paneli; hatalı giriş mesajı; sekmeler arası gezinme; dönem kilidi düğmesi; devamsızlık ekranında Gelmedi işaretleyip kaydetme; öğrenci portalında devamsızlık sütunu | 12/12 geçti |
+| Uçtan uca | `test_integration.py` | Not girişi → yoklama → DZ → dönem kapanışı → Excel; boşluk ve Türkçe karakter içeren klasörde çalışma | 3/3 geçti |
+| Performans | `test_performance.py`, `tools/benchmark.py` | 300 öğrencide sınıf raporları < 3 sn; 1.000 öğrencide PDF 0,65 sn, Excel 1,09 sn | Geçti |
+
+Ayrıntılı güvenlik kontrol listesi (GK-01…GK-11), performans tabloları ve UAT senaryoları `docs/guvenlik_performans_uat.md` dosyasındadır.
+
 # 5. Test Sonuçları ve Bulgular
 
 ## 5.1 Genel Değerlendirme
 
-- Planlanan 106 testin **tamamı geçmiştir**; başarısız, atlanan veya hata veren test yoktur.
-- İş katmanı kapsamı **%97** ile %90 hedefinin üzerindedir.
-- Statik analizde **sıfır flake8 uyarısı** ve **10.00 pylint puanı** elde edilmiştir.
-- Kritik iş kuralları (ağırlıklı ortalama, harf sınırları, GNO, cascade, transaction, rapor üretimi) hem olumlu hem olumsuz senaryolarla doğrulanmıştır.
-- Arayüz, otomatik test kapsamı dışında olmakla birlikte sekiz adımlı duman testinden geçmiştir.
+- 352 testin 351'i **geçmiş**, 1'i ortam koşulu nedeniyle atlanmıştır (`data/demo.db` yoksa); başarısız test yoktur.
+- İş katmanı kapsamı **%100**'dür; CI eşiği %98'dir.
+- Arayüz katmanı otomatik GUI testleriyle **%79** kapsanmıştır.
+- Statik analizde **sıfır flake8 uyarısı**, **10.00 pylint puanı**, **sıfır bandit bulgusu** ve **sıfır bilinen bağımlılık açığı** elde edilmiştir.
+- Dönem kapanışı hem servis hem veritabanı düzeyinde, devamsızlık sınırı 4/5 hafta sınırında doğrulanmıştır.
 
 ## 5.2 Hata Kayıtları (Defect Log)
 
@@ -346,19 +388,32 @@ Testlerin yerel yürütmesi ve kapsam raporu aşağıdadır.
 | D-03 | Devam satırı girintisi | Düşük | flake8 E128 | `tests/test_reports.py` içinde çok satırlı çağrıda hizalama hatası. | Girinti PEP 8'e uygun düzeltildi. | Kapalı |
 | D-04 | Geçersiz pylint seçenekleri | Düşük | pylint uyarısı | `.pylintrc` içinde `suggestion-mode` ve `max-ancestors` tanınmıyordu. | Geçersiz/eskimiş seçenekler kaldırıldı, `max-parents` kullanıldı. | Kapalı |
 
-**Hata özeti:** 4 hata tespit edilmiş, 4'ü kapatılmıştır. Açık hata yoktur. Tüm hatalar düşük önemdedir ve işlevsel davranışı etkilememiştir.
+**Sürüm 2.1 çalışmasında bulunanlar**
+
+| ID | Başlık | Önem | Tespit | Düzeltme | Durum |
+| --- | --- | --- | --- | --- | --- |
+| HK-01 | `teacher_stats` sorguları f-string ile kuruluyordu | Düşük | bandit B608 | Sabit sorgu metinleri | Kapalı |
+| HK-02 | Klasör açma komutu kısmi yolla çağrılıyordu | Düşük | bandit B607 | `shutil.which` ile tam yol | Kapalı |
+| HK-03 | `GradeService.delete` içinde ulaşılamayan dal | Düşük | Kapsam raporu | Dal kaldırıldı | Kapalı |
+| HK-04 | Klavye odağı kontrolü xvfb'de başarısız olabilir | Düşük | CI hazırlığı | Odak yoksa kontrol atlanır | Kapalı |
+| HK-05 | `test_ui_changes_survive_full_restart` bir kez Tk hatasıyla düştü | Düşük | Yerel test | Sonraki 6+ çalıştırmada tekrarlanmadı | İzleniyor |
+| HK-06 | Excel sınıf raporu karneyi iki kez hesaplıyor | Düşük | Performans ölçümü | 5.000 öğrencide < 6 sn, ertelendi | Ertelendi |
+| HK-07 | Gerçek kullanıcılarla UAT yapılmadı | Orta | Kabul kriteri | Ekip tarafından yapılacak | Açık |
+
+**Hata özeti:** 11 kayıt; 9'u kapatılmış, 1'i izleniyor (HK-05), 1'i açık (HK-07, süreç maddesi). İşlevsel davranışı etkileyen açık hata yoktur.
 
 ## 5.3 Riskler ve Sınırlamalar
 
 | ID | Risk | Etki | Olasılık | Azaltma / not |
 | --- | --- | --- | --- | --- |
-| R-01 | Arayüz otomatik test edilmiyor | Orta | Orta | Manuel duman testi; yol haritasında `pytest-xvfb` |
+| R-01 | Arayüzün bir kısmı otomatik test dışında (%21) | Düşük | Orta | GUI testleri + servis katmanında %100 kapsam |
 | R-02 | PDF Türkçe fontu sisteme bağlı | Düşük | Düşük | Arial → Segoe UI → DejaVu → Liberation → latin-1 fallback |
-| R-03 | SQLite tek yazıcı | Düşük | Düşük | Tek kullanıcı varsayımı; yedekleme |
+| R-03 | SQLite tek yazıcı | Düşük | Düşük | Tek bilgisayar kullanımı; kısa transaction; yedekleme |
 | R-04 | `LIKE '%...%'` büyük veride yavaş | Düşük | Orta | Küçük ölçek; ileride FTS5 |
 | R-05 | Tarih/saat sistem saatine bağlı | Düşük | Düşük | Testlerde sabit tarih; varsayılan bugün |
 | R-06 | Kullanıcı hatasıyla veri kaybı | Orta | Düşük | Silme onayı + yedekleme |
-| R-07 | CI ile yerel Python sürümü farkı | Düşük | Orta | CI 3.12, yerel 3.15; uyumluluk aralığı 3.10+ |
+| R-07 | Python sürüm farkları | Düşük | Düşük | CI 3.11/3.12/3.13 × Windows/Linux matrisi |
+| R-08 | Gerçek kullanıcı geri bildirimi yok | Orta | Orta | UAT senaryoları hazır (HK-07) |
 
 ## 5.4 Gereksinim Kapsama Durumu
 
@@ -370,7 +425,12 @@ Testlerin yerel yürütmesi ve kapsam raporu aşağıdadır.
 | FR-28 – FR-35 Hesaplama | TC-GRD-01…10, TC-GR-09/10/11 | Tam |
 | FR-36 – FR-44 Rapor | TC-RPT-01…08 | Tam |
 | FR-45 – FR-50 Veri/Genel | TC-DB-01…06, TC-DEMO-01…03, UI-01…08 | Tam |
-| NFR-01 – NFR-20 | Ölçüm, statik analiz, duman testi | Tam |
+| FR-51 – FR-56 Hesap/Giriş | `test_auth.py`, `test_security.py`, `test_gui.py` | Tam |
+| FR-57 – FR-64 Kayıt/Portal/Mesaj | `test_messages.py`, `test_grade_sheet.py`, `test_gui.py` | Tam |
+| FR-65 – FR-68 Dönem kapanışı | `test_semesters.py` | Tam |
+| FR-69 – FR-73 Devamsızlık | `test_attendance.py`, `test_integration.py`, `test_gui.py` | Tam |
+| FR-74 – FR-77 Excel | `test_excel_export.py`, `test_security.py` | Tam |
+| NFR-01 – NFR-24 | Ölçüm, statik analiz, güvenlik taraması, GUI testleri | Tam |
 
 **Must gereksinimlerin tamamı** en az bir test veya manuel doğrulama ile kontrol edilmiştir. Should/Could gereksinimleri de kapsanmıştır; gelecek sürüm özellikleri kapsam dışıdır.
 
@@ -381,78 +441,88 @@ Testlerin yerel yürütmesi ve kapsam raporu aşağıdadır.
 3. **Rapor çıktısı:** PDF ve CSV dosyaları geçerli biçimde üretilmekte; boş veritabanı ve eksik klasör senaryoları çökme yaratmamaktadır.
 4. **Türkçe karakter:** CSV `utf-8-sig` ile Excel uyumludur; PDF'te Unicode font çözümlemesi kullanılır.
 5. **Kalite kapısı:** flake8 ve pylint sonuçları temizdir; CI aynı kontrolleri otomatikleştirir.
-6. **Kullanılabilirlik:** Duman testinde dört sekme ve temel akışlar hatasız çalışmıştır; silme onayı ve durum çubuğu geri bildirimi doğrulanmıştır.
+6. **Kullanılabilirlik:** GUI testlerinde giriş, öğretmen sekmeleri ve öğrenci portalı hatasız çalışmıştır.
+7. **Dönem kilidi:** Servis kontrolü atlanarak doğrudan SQL yazılsa bile tetikleyiciler kapalı dönemde değişikliği engellemiştir.
+8. **Devamsızlık:** 4. devamsız haftada öğrenci geçer, 5. haftada DZ olur; GNO buna göre düşer.
+9. **Güvenlik:** bandit ilk taramada 2 düşük bulgu vermiş (HK-01, HK-02), düzeltme sonrası 0'a inmiştir.
 
 # 6. Sonuçlar
 
 ## 6.1 Sonuç
 
-Öğrenci Not Takip Sistemi prototipi, tanımlanan **Must** gereksinimlerin tamamını karşılamaktadır. 106 otomatik testin tamamı geçmiş, iş katmanı kapsamı %97'ye ulaşmış, flake8 ve pylint sonuçları hedeflenen kalite eşiklerini aşmıştır. Dört düşük önemli hata tespit edilip kapatılmış; açık hata kalmamıştır.
+Öğrenci Not Takip Sistemi sürüm 2.1, tanımlanan **Must** gereksinimlerin tamamını (FR-01…FR-77) karşılamaktadır. 352 otomatik testin 351'i geçmiş (1 ortam koşullu atlama), iş katmanı kapsamı %100'e, arayüz kapsamı %79'a ulaşmış; flake8, pylint, bandit ve pip-audit temiz sonuç vermiştir.
 
-Bu sonuçlar, yazılımın izleme teslimi için **hazır** olduğunu ve temel işlevlerinin güvenilir biçimde çalıştığını göstermektedir. Bununla birlikte arayüzün otomatik test kapsamı dışında olması ve yük testi yapılmaması, üretim öncesi ele alınması gereken sınırlamalar olarak kayıtlıdır.
+Yazılım final teslimi için **hazırdır**. Açık kalan tek madde, gerçek bir öğretim görevlisi ve öğrenciyle yapılacak kullanıcı kabul testidir (HK-07); senaryolar `docs/guvenlik_performans_uat.md` içinde hazırdır.
 
 ## 6.2 Öneriler
 
-1. Arayüz için `pytest-xvfb` veya `pyautogui` tabanlı otomatik duman testleri eklenmeli.
-2. 10.000 öğrenci / 100.000 not içeren yük testi yapılmalı; arama için FTS5 değerlendirilmeli.
-3. PDF çıktısı için görsel regresyon testi (metin çıkarma + anahtar kelime kontrolü) eklenmeli.
-4. Otomatik yedekleme ve geri yükleme akışı geliştirilmeli.
-5. Kod kapsamı raporu CI'da eşik kontrolüne bağlanmalı (`--cov-fail-under=90`).
-6. Kullanıcı kabul testi (UAT) gerçek bir öğretim görevlisiyle yapılmalı.
+1. Kullanıcı kabul testi (UAT) gerçek bir öğretim görevlisi ve öğrenciyle yapılmalı (HK-07).
+2. Arayüz kapsamı `forms.py` ve `students_tab.py` diyalog dallarıyla %85'e çıkarılmalı.
+3. Excel sınıf raporunda karne hesabı önbelleğe alınmalı (HK-06).
+4. 10.000+ öğrencide arama için FTS5 değerlendirilmeli.
 
 ## 6.3 Teslim Durumu
 
 | Öğe | Durum |
 | --- | --- |
 | Kaynak kod | Hazır |
-| Test betikleri | Hazır (106 test) |
+| Test betikleri | Hazır (352 test) |
+| Güvenlik / performans / UAT dokümanı | Hazır (`docs/guvenlik_performans_uat.md`), UAT oturumu ekipte |
 | Test raporu | Bu doküman |
 | Kalite metrikleri | Hazır (`docs/kalite.md`) |
 | CI yapılandırması | Hazır |
-| Açık hata | Yok |
+| Açık işlevsel hata | Yok |
 
 # 7. Ekler
 
-## 7.1 Tam pytest Çıktısı
+## 7.1 Tam pytest Çıktısı (son satırlar)
 
 ```text
-........................................................................ [ 67%]
-..................................                                       [100%]
-=============================== tests coverage ================================
-_______________ coverage: platform win32, python 3.15.1-final-0 _______________
+tests\test_grading.py ..............................                     [ 72%]
+tests\test_gui.py ............                                           [ 75%]
+tests\test_integration.py ...                                            [ 76%]
+tests\test_messages.py ..........                                        [ 79%]
+tests\test_migration.py .....                                            [ 80%]
+tests\test_performance.py .                                              [ 80%]
+tests\test_reports.py .........                                          [ 83%]
+tests\test_security.py ...........................                       [ 91%]
+tests\test_semesters.py .............                                    [ 94%]
+tests\test_students.py ..................                                [100%]
 
-Name                              Stmts   Miss  Cover   Missing
----------------------------------------------------------------
-app\__init__.py                       2      0   100%
-app\config.py                        12      0   100%
-app\database.py                      48      1    98%   58
-app\demo_data.py                     20      0   100%
-app\errors.py                         3      0   100%
-app\grading.py                       41      2    95%   48, 56
-app\models.py                        53      0   100%
-app\services\__init__.py              5      0   100%
-app\services\course_service.py       47      4    91%   49-50, 79-80
-app\services\grade_service.py        96      4    96%   84-85, 93, 154
-app\services\report_service.py      176      5    97%   53, 70, 174, 323, 351
-app\services\student_service.py      49      0   100%
-app\validators.py                    54      2    96%   31, 40
----------------------------------------------------------------
-TOTAL                               606     18    97%
-106 passed in 5.17s
+=============================== tests coverage ================================
+______________ coverage: platform win32, python 3.12.10-final-0 _______________
+
+Name                                 Stmts   Miss  Cover   Missing
+------------------------------------------------------------------
+app\__init__.py                          2      0   100%
+app\config.py                           17      0   100%
+app\database.py                         88      0   100%
+app\demo_data.py                       198      0   100%
+app\errors.py                            7      0   100%
+app\grading.py                          41      0   100%
+app\models.py                          147      0   100%
+app\services\__init__.py                10      0   100%
+app\services\attendance_service.py      69      0   100%
+app\services\auth_service.py            97      0   100%
+app\services\course_service.py          74      0   100%
+app\services\enrollment_service.py      34      0   100%
+app\services\excel_export.py            46      0   100%
+app\services\grade_service.py          201      0   100%
+app\services\message_service.py         96      0   100%
+app\services\report_service.py         210      0   100%
+app\services\semester_service.py        42      0   100%
+app\services\student_service.py         57      0   100%
+app\validators.py                       85      0   100%
+------------------------------------------------------------------
+TOTAL                                 1521      0   100%
+=========================== short test summary info ===========================
+SKIPPED [1] tests\test_demo_login_panel.py:56: data/demo.db yok
+================= 351 passed, 1 skipped in 135.31s (0:02:15) ==================
 ```
 
 ## 7.2 Test Envanteri
 
-| Dosya | Test fonksiyonu | Parametre çarpanı | Toplam |
-| --- | --- | --- | --- |
-| `test_grading.py` | 10 | 13 + 9 | 30 |
-| `test_grades.py` | 16 | 3 + 4 + 3 | 23 |
-| `test_students.py` | 12 | 4 + 4 | 18 |
-| `test_courses.py` | 10 | 6 + 4 | 18 |
-| `test_reports.py` | 8 | - | 8 |
-| `test_database.py` | 6 | - | 6 |
-| `test_demo_data.py` | 3 | - | 3 |
-| **Toplam** | **65** | **32** | **106** |
+Dosya başına test sayıları Bölüm 3.2'deki tablodadır (toplam 352, parametrik çarpanlar dahil).
 
 ## 7.3 Kullanılan Fixture'lar
 
@@ -464,6 +534,8 @@ TOTAL                               606     18    97%
 | `grade_service` | `GradeService(db)` |
 | `report_service` | `ReportService(student_service, grade_service)` |
 | `sample` | 1 öğrenci, 2 ders, 3 not içeren `SimpleNamespace` |
+| `semester_service`, `attendance_service`, `auth_service`, `message_service` | v2.0/2.1 servisleri |
+| `root` (GUI) | Gizli `tk.Tk`; ekran yoksa modül atlanır |
 
 ## 7.4 Test–Gereksinim İzlenebilirliği
 
@@ -477,3 +549,11 @@ TOTAL                               606     18    97%
 | `test_database.py` | FR-45, FR-46, NFR-06, NFR-07 |
 | `test_demo_data.py` | FR-47 |
 | Manuel duman testi | FR-48 – FR-50, NFR-03, NFR-04, NFR-19 |
+| `test_auth.py`, `test_security.py` | FR-51 – FR-56, FR-64, FR-77, NFR-13, NFR-22 |
+| `test_messages.py`, `test_grade_sheet.py` | FR-57 – FR-63 |
+| `test_semesters.py` | FR-65 – FR-68 |
+| `test_attendance.py` | FR-69 – FR-72 |
+| `test_excel_export.py` | FR-74 – FR-76 |
+| `test_gui.py` | FR-52, FR-60, FR-66, FR-69, FR-73, NFR-23 |
+| `test_migration.py` | NFR-20, NFR-24 |
+| `test_performance.py` | NFR-02 |

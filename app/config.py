@@ -3,7 +3,7 @@
 from pathlib import Path
 
 APP_NAME = "Öğrenci Not Takip Sistemi"
-APP_VERSION = "2.0.0"
+APP_VERSION = "2.1.0"
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 DATA_DIR = BASE_DIR / "data"

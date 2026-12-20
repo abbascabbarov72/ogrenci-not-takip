@@ -15,11 +15,13 @@ Gereksinimler, mümkün olduğunca **test edilebilir** biçimde yazılmıştır.
 - Vize, Final, Ödev ve Proje notlarının yönetimi,
 - Ağırlıklı ortalama, harf notu, geçme durumu ve GNO hesabı,
 - Öğrenci karnesi ve sınıf özeti,
-- PDF ve CSV çıktısı,
-- SQLite veritabanı, yedekleme ve demo veri,
-- Test, statik analiz ve sürekli entegrasyon altyapısı.
+- PDF, CSV ve Excel (xlsx) çıktısı,
+- SQLite veritabanı, otomatik şema geçişi, yedekleme ve demo veri,
+- **Sürüm 2.0:** rol tabanlı giriş (öğretmen / öğrenci), PBKDF2 parola güvenliği, ders kaydı, öğrenci portalı ve mesajlaşma,
+- **Sürüm 2.1:** dönem bazlı filtreleme ve dönem sonu kapanışı, haftalık devamsızlık takibi ve devamsızlıktan kalma, Excel çıktısı,
+- Test, statik analiz, güvenlik taraması ve sürekli entegrasyon altyapısı.
 
-Kapsam dışı: çok kullanıcılı istemci-sunucu mimarisi, web portalı, kimlik doğrulama/yetkilendirme, ödeme, devamsızlık, ders programı, transkript ve bulut senkronizasyonu. Bu konular "Gelecek Çalışmalar" başlığında listelenmiştir.
+Kapsam dışı: çok kullanıcılı istemci-sunucu mimarisi, web portalı, ödeme, ders programı, transkript ve bulut senkronizasyonu. Bu konular "Gelecek Çalışmalar" başlığında listelenmiştir.
 
 ## 1.3 Tanımlar ve Kısaltmalar
 
@@ -39,6 +41,9 @@ Kapsam dışı: çok kullanıcılı istemci-sunucu mimarisi, web portalı, kimli
 | SQA | Software Quality Assurance (yazılım kalite güvencesi) |
 | FR / NFR | Functional / Non-Functional Requirement |
 | US | User Story |
+| DZ | Devamsızlıktan kaldı; devamsızlık sınırını aşan öğrencinin ders harf notu |
+| PBKDF2 | Parolayı tuzlu ve çok turlu özetleyen anahtar türetme yöntemi |
+| Dönem kapanışı | Dönem sonunda notların ve yoklamaların değişikliğe kapatılması |
 
 ## 1.4 Genel Bakış
 
@@ -81,7 +86,7 @@ Dokümanın izleyen bölümleri şu yapıdadır:
 | Öğe | Gereksinim |
 | --- | --- |
 | İşletim sistemi | Windows 10/11 (öncelikli), Linux ve macOS desteklenir |
-| Python | 3.10 veya üzeri |
+| Python | 3.11 veya üzeri (CI: 3.11, 3.12, 3.13) |
 | Arayüz | Tkinter (Python ile birlikte gelir) |
 | Veritabanı | SQLite dosyası (`data/notlar.db`) |
 | Ekran | Minimum 1000 × 660 piksel; önerilen 1200 × 760 |
@@ -92,7 +97,7 @@ Dokümanın izleyen bölümleri şu yapıdadır:
 
 **Kısıtlar**
 
-- Tek kullanıcılı masaüstü uygulamasıdır; eşzamanlı çok kullanıcı erişimi yoktur.
+- Masaüstü uygulamasıdır; aynı veritabanını birden fazla hesap (öğretmen/öğrenci) sırayla kullanabilir, ancak eşzamanlı ağ erişimi yoktur.
 - Veriler yerel SQLite dosyasında tutulur; merkezî sunucu yoktur.
 - Arayüz Türkçedir; başka dil desteği ilk sürümde yoktur.
 - PDF üretimi için `fpdf2` bağımlılığı gerekir.
@@ -109,7 +114,7 @@ Dokümanın izleyen bölümleri şu yapıdadır:
 
 | Paydaş | İlgi | Beklenti |
 | --- | --- | --- |
-| Proje ekibi (2 öğrenci) | Geliştirme ve teslim | Net gereksinim, test edilebilir kabul kriteri |
+| Proje ekibi (3 öğrenci) | Geliştirme ve teslim | Net gereksinim, test edilebilir kabul kriteri |
 | Danışman öğretim görevlisi | Yönlendirme ve değerlendirme | Tutarlı doküman, çalışan prototip |
 | Son kullanıcı (öğretim görevlisi) | Günlük kullanım | Hızlı, hatasız, Türkçe arayüz |
 | Öğrenci | Karne çıktısı | Okunabilir ve doğru PDF/CSV |
@@ -220,44 +225,112 @@ Dokümanın izleyen bölümleri şu yapıdadır:
 | FR-49 | İşlem sonuçları durum çubuğunda gösterilmelidir. | Should | "Öğrenci eklendi...", "Rapor kaydedildi..." mesajları görünür. | Manuel test |
 | FR-50 | Silme işlemleri kullanıcı onayı olmadan yapılmamalıdır. | Must | Onay penceresi gösterilir; "Hayır" seçilirse işlem yapılmaz. | Manuel test |
 
+## 3.7 Hesaplar ve Rol Tabanlı Giriş (v2.0)
+
+| ID | Gereksinim | Öncelik | Kabul kriteri | Test |
+| --- | --- | --- | --- | --- |
+| FR-51 | Hiç öğretmen hesabı yoksa ilk kurulum ekranı açılmalı ve ilk öğretmen hesabı oluşturulmalıdır. | Must | Hesap oluşturulunca öğretmen paneline girilir; sorumsuz dersler bu hesaba atanır. | `test_auth.py`, `test_gui.py` |
+| FR-52 | Kullanıcı, kullanıcı adı ve şifreyle giriş yapabilmelidir; rolüne göre öğretmen paneli veya öğrenci portalı açılmalıdır. | Must | Doğru bilgilerle giriş, hatalı bilgide "Kullanıcı adı veya şifre hatalı." | `test_auth.py`, `test_gui.py` |
+| FR-53 | Parolalar PBKDF2-SHA256 (200 000 tur, hesap başına tuz) ile özetlenerek saklanmalıdır. | Must | Veritabanında düz metin parola bulunmaz; aynı parola farklı özet üretir. | `test_security.py` |
+| FR-54 | Gerçek hesaplarda parola en az 8 karakter, harf ve rakam içermelidir. | Must | Kurala uymayan parola reddedilir; demo hesapları (`1234`) yalnızca ayrı demo veritabanında bulunur. | `test_boundaries.py` |
+| FR-55 | Öğretmen, öğrenciye portal hesabı açabilmeli ve şifresini sıfırlayabilmelidir. | Should | Kullanıcı adı verilmezse öğrenci numarası kullanılır. | `test_auth.py` |
+| FR-56 | Kullanıcı kendi şifresini değiştirebilmelidir. | Should | Mevcut şifre doğrulanır, yeni şifre kurala uyar. | `test_boundaries.py` |
+
+## 3.8 Ders Kaydı (v2.0)
+
+| ID | Gereksinim | Öncelik | Kabul kriteri | Test |
+| --- | --- | --- | --- | --- |
+| FR-57 | Öğretmen öğrenciyi derse kaydedebilmeli ve kaydı silebilmelidir. | Must | Mükerrer kayıt oluşmaz; notu olan öğrencinin kaydı silinemez. | `test_messages.py`, `test_boundaries.py` |
+| FR-58 | Not girilen öğrenci o derse kayıtlı sayılmalıdır. | Must | Not eklenince kayıt otomatik oluşur. | `test_grades.py` |
+| FR-59 | Toplu not girişinde dersin tüm kayıtlı öğrencileri tek tabloda görünmelidir. | Should | Tek hücre hatalıysa hiçbir not kaydedilmez. | `test_grade_sheet.py` |
+
+## 3.9 Öğrenci Portalı ve Mesajlaşma (v2.0)
+
+| ID | Gereksinim | Öncelik | Kabul kriteri | Test |
+| --- | --- | --- | --- | --- |
+| FR-60 | Öğrenci yalnızca kendi derslerini, notlarını, GNO'sunu ve devamsızlığını görmelidir. | Must | Başka öğrencinin verisine erişim yolu yoktur. | `test_gui.py`, `test_security.py` |
+| FR-61 | Öğrenci yalnızca kayıtlı olduğu derslerin öğretmenlerine mesaj gönderebilmelidir. | Must | Diğer öğretmenlere gönderim reddedilir. | `test_messages.py` |
+| FR-62 | Öğretmen kendi derslerine kayıtlı tek öğrenciye, bir sınıf düzeyine veya kendi dersinin öğrencilerine mesaj gönderebilmelidir. | Should | Alıcıların gelen kutusuna düşer. | `test_messages.py` |
+| FR-63 | Mesajlar okunmamış/okunmuş olarak izlenmeli; okunmamış sayısı menüde görünmelidir. | Should | "Mesajlar (n)" etiketi güncellenir. | `test_messages.py` |
+| FR-64 | Kullanıcı yalnızca kendisine gelen veya kendi gönderdiği mesajı açabilmelidir. | Must | Diğer mesajlar "bulunamadı" döner. | `test_security.py` |
+
+## 3.10 Dönem Bazlı Filtreleme ve Dönem Sonu Kapanışı (v2.1)
+
+| ID | Gereksinim | Öncelik | Kabul kriteri | Test |
+| --- | --- | --- | --- | --- |
+| FR-65 | Öğretmen not ekranında dersleri döneme göre listeleyebilmelidir. | Must | Seçilen dönemin dersleri gösterilir; "Tüm dönemler" seçeneği vardır. | `test_semesters.py` |
+| FR-66 | Öğretmen bir dönemi kapatabilmeli ve gerekirse yeniden açabilmelidir. | Must | Onay sonrası durum "KAPALI (tarih)" olur; ders listesinde "(kapalı)" görünür. | `test_semesters.py`, `test_gui.py` |
+| FR-67 | Kapatılan dönemin derslerinde not ve yoklama eklenememeli, değiştirilememeli, silinememelidir. | Must | Servis katmanı hata verir; veritabanı tetikleyicisi de engeller. Raporlar çalışmaya devam eder. | `test_semesters.py`, `test_attendance.py` |
+| FR-68 | Kapalı döneme ait ders başka döneme taşınamamalı, açık ders kapalı döneme alınamamalıdır. | Should | Ders güncellemesi reddedilir. | `test_semesters.py` |
+
+## 3.11 Devamsızlık Takibi (v2.1)
+
+| ID | Gereksinim | Öncelik | Kabul kriteri | Test |
+| --- | --- | --- | --- | --- |
+| FR-69 | Öğretmen bir dersin herhangi bir haftası (1-14) için yoklama kaydedebilmelidir. | Must | Kayıtlı her öğrenci için "Geldi/Gelmedi" yazılır; aynı hafta tekrar kaydedilirse güncellenir. | `test_attendance.py`, `test_gui.py` |
+| FR-70 | Devamsızlık sınırı dönemin %30'u, yani 14 haftada en fazla 4 hafta olmalıdır. | Must | 4 hafta devamsızlık geçer; 5. hafta sınırı aşar. | `test_attendance.py` |
+| FR-71 | Sınırı aşan öğrenci otomatik olarak "Devamsızlıktan Kaldı" (DZ) işaretlenmelidir. | Must | Ders harf notu DZ, katsayı 0.00, durum Kaldı; GNO buna göre hesaplanır. | `test_attendance.py`, `test_integration.py` |
+| FR-72 | Derse kayıtlı olmayan öğrenciye yoklama yazılamamalıdır. | Must | İşlem reddedilir. | `test_attendance.py` |
+| FR-73 | Öğrenci portalında her ders için devamsız hafta sayısı gösterilmelidir. | Should | "x / 4 hafta" biçiminde görünür. | `test_gui.py` |
+
+## 3.12 Excel (xlsx) Dışa Aktarma (v2.1)
+
+| ID | Gereksinim | Öncelik | Kabul kriteri | Test |
+| --- | --- | --- | --- | --- |
+| FR-74 | Öğrenci karnesi Excel olarak kaydedilebilmelidir. | Must | Ders, ortalama, harf, devamsızlık ve durum sütunları; Türkçe karakterler doğru. | `test_excel_export.py` |
+| FR-75 | Sınıf raporu Excel olarak kaydedilebilmelidir. | Must | "Sınıf Özeti" ve "Ders Sonuçları" adlı iki sayfa. | `test_excel_export.py` |
+| FR-76 | Bir dersin devamsızlık listesi Excel olarak kaydedilebilmelidir. | Should | H1-H14 sütunları, devamsız hafta, durum. | `test_excel_export.py` |
+| FR-77 | Dışa aktarılan dosyalarda formül enjeksiyonu engellenmelidir. | Must | `=`, `+`, `-`, `@` ile başlayan kullanıcı metni düz metin olarak yazılır. | `test_security.py`, `test_excel_export.py` |
+
 # 4. İşlevsel Olmayan Gereksinimler
 
 | ID | Kategori | Gereksinim | Ölçüt / doğrulama |
 | --- | --- | --- | --- |
 | NFR-01 | Performans | 1.000 öğrencilik listede arama ve listeleme 1 saniyenin altında tamamlanmalıdır. | Yerel ölçüm; indeksli sorgular |
-| NFR-02 | Performans | 100 öğrencilik sınıf raporu 3 saniyede üretilmelidir. | `pytest` süresi ve manuel ölçüm |
+| NFR-02 | Performans | 1.000 öğrencilik sınıf raporu (PDF/CSV/Excel) 3 saniyede üretilmelidir. | `tools/benchmark.py`: PDF 0,65 sn, Excel 1,09 sn; `test_performance.py` |
 | NFR-03 | Kullanılabilirlik | Temel bir not girişi en fazla 5 etkileşimde tamamlanmalıdır. | Kullanıcı akışı sayımı |
 | NFR-04 | Kullanılabilirlik | Tüm arayüz metinleri Türkçe ve tutarlı terimlerle olmalıdır. | Ekran incelemesi |
 | NFR-05 | Güvenilirlik | Uygulama boş ve dolu veritabanıyla çökmeden açılmalıdır. | Duman testi |
 | NFR-06 | Güvenilirlik | Veritabanı işlemleri atomik olmalı; hata durumunda geri alınmalıdır. | TC-DB-06 |
 | NFR-07 | Veri bütünlüğü | Yabancı anahtar, benzersizlik ve aralık kısıtları veritabanında uygulanmalıdır. | TC-DB-01, TC-DB-03 |
-| NFR-08 | Taşınabilirlik | Windows, Linux ve macOS'ta Python 3.10+ ile çalışmalıdır. | Platforma özgü yol/font çözümlemesi |
+| NFR-08 | Taşınabilirlik | Windows ve Linux'ta Python 3.11+ ile çalışmalıdır. | CI matrisi: Ubuntu + Windows × Python 3.11/3.12/3.13 |
 | NFR-09 | Kurulabilirlik | Kurulum en fazla iki komutla tamamlanmalıdır. | `pip install -r requirements.txt` |
-| NFR-10 | Sürdürülebilirlik | Katmanlı mimari korunmalı; iş katmanı kapsamı ≥ %90 olmalıdır. | Ölçülen %97 |
+| NFR-10 | Sürdürülebilirlik | Katmanlı mimari korunmalı; iş katmanı kapsamı ≥ %98 olmalıdır. | Ölçülen %100; CI eşiği `--cov-fail-under=98` |
 | NFR-11 | Sürdürülebilirlik | flake8 sıfır uyarı, pylint ≥ 9.00 üretmelidir. | Ölçülen 10.00 |
 | NFR-12 | Test edilebilirlik | Hesaplama ve doğrulama mantığı veritabanından bağımsız test edilebilmelidir. | `test_grading.py` saf fonksiyon testleri |
-| NFR-13 | Güvenlik | SQL sorguları parametreli olmalı; kullanıcı girdisi sorguya eklenmemelidir. | Kod incelemesi |
+| NFR-13 | Güvenlik | SQL sorguları parametreli olmalı; kullanıcı girdisi sorguya eklenmemelidir. | `test_security.py`, bandit (0 bulgu) |
 | NFR-14 | Güvenlik | Uygulama ağ bağlantısı kurmamalı, veriyi yerelde tutmalıdır. | Kaynak incelemesi |
 | NFR-15 | Yerelleştirme | Türkçe karakterler arayüzde, PDF'te ve CSV'de korunmalıdır. | TC-RPT-01, TC-RPT-03 |
 | NFR-16 | Kapasite | 10.000 öğrenci ve 100.000 not kaydına kadar makul performans sağlanmalıdır. | Şema ve indeks tasarımı |
 | NFR-17 | Bakım | Yeni rapor türü eklemek mevcut servisleri bozmadan mümkün olmalıdır. | `ReportService` ayrımı |
 | NFR-18 | Belgelenebilirlik | Kurulum, kullanım, mimari ve testler dokümante edilmelidir. | README + 5 teslim dokümanı |
 | NFR-19 | Erişilebilirlik | Temel işlemler klavyeyle yapılabilmeli, kontrast yeterli olmalıdır. | `Tab`, `F5`, renk paleti |
-| NFR-20 | Yedeklenebilirlik | Kullanıcı tek işlemle veritabanı yedeği alabilmelidir. | Menü → Veritabanını Yedekle |
+| NFR-20 | Yedeklenebilirlik | Kullanıcı tek işlemle veritabanı yedeği alabilmelidir; şema güncellemesinden önce otomatik yedek alınmalıdır. | Menü → Veritabanını Yedekle; `test_migration.py` |
+| NFR-21 | Güvenlik | Bilinen açık içeren bağımlılık kullanılmamalıdır. | `pip-audit` (CI) |
+| NFR-22 | Güvenlik | Giriş hatası, kullanıcı adının var olup olmadığını belli etmemelidir (aynı mesaj, benzer süre). | `test_security.py` |
+| NFR-23 | Test edilebilirlik | Arayüz katmanı otomatik GUI testleriyle doğrulanmalı; ekran yoksa testler atlanmalıdır. | `test_gui.py`, CI'da xvfb |
+| NFR-24 | Geriye uyumluluk | Eski sürümün veritabanı veri kaybı olmadan yeni şemaya taşınmalıdır. | Şema sürümleri 1→4, `test_migration.py`, `test_semesters.py` |
 
 # 5. Veri Gereksinimleri
 
 ## 5.1 Veri Varlıkları
 
-Sistem üç ana varlık ve iki türetilmiş rapor modeli kullanır.
+Sistem dokuz tablo ve üç türetilmiş rapor modeli kullanır.
 
 | Varlık | Açıklama | Anahtar |
 | --- | --- | --- |
 | Öğrenci (`students`) | Kayıtlı öğrenci bilgileri | `id`, iş anahtarı `student_no` |
 | Ders (`courses`) | Ders tanımı ve kredisi | `id`, iş anahtarı `code` |
 | Not (`grades`) | Bir öğrencinin bir dersteki sınav notu | `id`, iş anahtarı `(student_id, course_id, exam_type)` |
+| Kullanıcı (`users`) | Öğretmen veya öğrenci hesabı, parola özeti | `id`, iş anahtarı `username` (büyük/küçük harf duyarsız) |
+| Ders kaydı (`enrollments`) | Öğrencinin kayıtlı olduğu dersler | `(student_id, course_id)` |
+| Mesaj (`messages`, `message_recipients`) | Mesaj ve alıcı başına okunma bilgisi | `id`; `(message_id, user_id)` |
+| Dönem (`semesters`) | Dönemin açık/kapalı durumu ve kapanış zamanı | `name` |
+| Yoklama (`attendance`) | Haftalık devam bilgisi | `(student_id, course_id, week)` |
+| Meta (`meta`) | Demo işareti gibi ayarlar | `key` |
 | Ders Ortalaması (`CourseAverage`) | Hesaplanmış ders sonucu | Türetilmiş, saklanmaz |
 | Karne (`StudentReport`) | Öğrencinin tüm dersleri ve GNO'su | Türetilmiş, saklanmaz |
+| Devam özeti (`AttendanceRow`) | Öğrencinin bir dersteki devamsız hafta sayısı ve durumu | Türetilmiş, saklanmaz |
 
 ## 5.2 Alan Tanımları ve Kurallar
 
@@ -298,6 +371,30 @@ Sistem üç ana varlık ve iki türetilmiş rapor modeli kullanır.
 
 **Benzersizlik:** `UNIQUE (student_id, course_id, exam_type)`. Aynı öğrencinin aynı derste aynı sınav türünden iki notu olamaz.
 
+### `semesters` (şema sürüm 3)
+
+| Alan | Tip | Zorunlu | Kural |
+| --- | --- | --- | --- |
+| `name` | TEXT | Evet | PK, ders dönem adı (ör. `2026-Güz`) |
+| `closed` | INTEGER | Evet | 0 (açık) veya 1 (kapalı) |
+| `closed_at` | TEXT | Hayır | Kapanış tarih-saati |
+
+Tetikleyiciler (`trg_grades_closed_*`, `trg_attendance_closed_*`) kapalı dönem derslerinde ekleme ve güncellemeyi veritabanı düzeyinde engeller.
+
+### `attendance` (şema sürüm 4)
+
+| Alan | Tip | Zorunlu | Kural |
+| --- | --- | --- | --- |
+| `id` | INTEGER | Evet | PK |
+| `student_id` | INTEGER | Evet | FK → `students.id`, CASCADE |
+| `course_id` | INTEGER | Evet | FK → `courses.id`, CASCADE |
+| `week` | INTEGER | Evet | 1–14 |
+| `present` | INTEGER | Evet | 1 geldi, 0 gelmedi |
+
+**Benzersizlik:** `UNIQUE (student_id, course_id, week)`.
+
+`users`, `enrollments`, `messages`, `message_recipients` ve `meta` tabloları şema sürüm 2 ile eklenmiştir; alan ayrıntıları Tasarım Dokümanı Bölüm 5'tedir.
+
 ## 5.3 Hacim ve Saklama
 
 | Veri | Beklenen hacim | Saklama |
@@ -305,6 +402,7 @@ Sistem üç ana varlık ve iki türetilmiş rapor modeli kullanır.
 | Öğrenci | 100 – 10.000 | Dönemler boyunca, silinene kadar |
 | Ders | 20 – 500 | Silinene kadar |
 | Not | 1.000 – 100.000 | Silinene kadar |
+| Yoklama | 14 × ders kaydı | Silinene kadar |
 | PDF/CSV çıktıları | Kullanıcıya bağlı | Kullanıcının seçtiği klasörde |
 
 - Veritabanı tek dosyadır; yedek almak dosya kopyası kadardır.
@@ -319,6 +417,7 @@ Sistem üç ana varlık ve iki türetilmiş rapor modeli kullanır.
 | Sınıf özeti | Öğrenci no, ad soyad, bölüm, ders sayısı, GNO, kalan ders, durum |
 | CSV | Aynı alanlar, `;` ayırıcı, `utf-8-sig` |
 | PDF | Aynı alanlar, A4, başlık ve sayfa numarası |
+| Excel (xlsx) | Karne; sınıf raporu (özet + ders sonuçları); devamsızlık listesi |
 
 # 6. Kullanıcı Gereksinimleri
 
@@ -338,6 +437,10 @@ Sistem üç ana varlık ve iki türetilmiş rapor modeli kullanır.
 | US-10 | Bir öğretim görevlisi olarak veritabanını yedeklemek istiyorum; böylece veri kaybı riskini azaltırım. | Should | Menüden seçilen konuma `.db` kopyası yazılır. |
 | US-11 | Bir öğretim görevlisi olarak yanlışlıkla silmeyi engellemek istiyorum; böylece veri kaybetmem. | Must | Silme öncesi onay penceresi çıkar. |
 | US-12 | Bir değerlendirici olarak uygulamanın testlerle doğrulandığını görmek istiyorum; böylece kalitesine güvenebilirim. | Must | Testler tek komutla çalışır ve raporlanır. |
+| US-13 | Bir öğretim görevlisi olarak dönem bitince notları kilitlemek istiyorum; böylece yanlışlıkla değişiklik yapılmaz. | Must | "Dönemi Kapat" sonrası not değiştirilemez. |
+| US-14 | Bir öğretim görevlisi olarak haftalık yoklama almak istiyorum; böylece devamsızlıktan kalanları otomatik görürüm. | Must | 5. devamsız haftada öğrenci DZ olur. |
+| US-15 | Bir bölüm sekreteri olarak raporları Excel'de açmak istiyorum; böylece filtreleyip paylaşabilirim. | Should | xlsx dosyası Excel'de doğrudan açılır. |
+| US-16 | Bir öğrenci olarak kendi notlarımı ve devamsızlığımı görmek istiyorum; böylece durumumu takip ederim. | Must | Portal yalnızca kendi verimi gösterir. |
 
 ## 6.2 Ana Kullanıcı Akışı
 
@@ -360,6 +463,10 @@ Sistem üç ana varlık ve iki türetilmiş rapor modeli kullanır.
 | Öğretim görevlisi | Karne ve GNO görüntüle | Notlar / Raporlar |
 | Öğretim görevlisi | PDF / CSV rapor al | Raporlar sekmesi |
 | Öğretim görevlisi | Veritabanını yedekle | Dosya menüsü |
+| Öğretim görevlisi | Dönemi kapat / yeniden aç | Notlar sekmesi, dönem seçimi |
+| Öğretim görevlisi | Yoklama al, devamsızlık listesini Excel'e aktar | Devamsızlık sekmesi |
+| Öğretim görevlisi / Öğrenci | Giriş yap, mesaj gönder/oku | Giriş ekranı, Mesajlar |
+| Öğrenci | Notlarını, GNO'sunu ve devamsızlığını görüntüle | Öğrenci portalı |
 
 # 7. Kullanıcı Arayüzü Gereksinimleri
 
@@ -367,7 +474,7 @@ Sistem üç ana varlık ve iki türetilmiş rapor modeli kullanır.
 
 - Açılışta **Öğretmen** veya **Öğrenci** rolü seçilir; hızlı demo geçişi de sunulur.
 - Öğretmen paneli üst gezinme çubuğu kullanır: Ana Sayfa, Dersler, Öğrenciler, Notlar,
-  Not Dökümü, Mesajlar.
+  Devamsızlık, Not Dökümü, Raporlar, Mesajlar.
 - Öğrenci portalı sol kenar çubuğu kullanır: Ana Sayfa, Derslerim, Notlarım, Not Ortalamam,
   Ofis Saatleri, Mesajlar.
 - Mevcut yönetim ekranları korunur: **Öğrenciler**, **Dersler**, **Notlar**, **Raporlar**.
@@ -433,8 +540,18 @@ Sistem üç ana varlık ve iki türetilmiş rapor modeli kullanır.
 | --- | --- | --- |
 | Araç çubuğu | Öğrenci seçimi, "Önizlemeyi Yenile", sayaçlar | "Tüm sınıf (özet)" varsayılan |
 | Önizleme | Eş aralıklı metin tablo | Yatay/dikey kaydırma |
-| Dışa Aktar | Karnesi PDF/CSV, Sınıf PDF/CSV, klasörü aç | Dosya kaydetme diyaloğu |
+| Dışa Aktar | Karne PDF/CSV/Excel, Sınıf PDF/CSV/Excel, klasörü aç | Dosya kaydetme diyaloğu |
 | Bilgi | Varsayılan `cikti` klasörü, Excel notu | Kullanıcıyı yönlendirir |
+
+## 7.5a Ekran Yerleşimi – Devamsızlık (v2.1)
+
+| Bölge | İçerik | Davranış |
+| --- | --- | --- |
+| Filtre | Ders, hafta (1-14), sınır açıklaması | Ders veya hafta değişince liste yenilenir |
+| Liste | Öğrenci No, Ad Soyad, Bu Hafta, Devamsız Hafta, Durum | Çift tıklama / Boşluk: Geldi ↔ Gelmedi; sınırı aşanlar kırmızı |
+| Eylemler | Yoklamayı Kaydet, Excel'e Aktar | Kapalı dönemde kayıt hata verir |
+
+Not ekranının 1. adımında dönem seçildiğinde dönem durumu ("açık" / "KAPALI") ve "Dönemi Kapat / Dönemi Yeniden Aç" düğmesi görünür.
 
 ## 7.6 Girdi Tasarımı
 
@@ -500,7 +617,12 @@ Sistem üç ana varlık ve iki türetilmiş rapor modeli kullanır.
 | FR-28 – FR-35 (Hesaplama) | 4.2, 5.2 | TC-GRD-*, TC-GR-09/10/11 | Karşılandı |
 | FR-36 – FR-44 (Rapor) | 4.5, 6.4, 7.5 | TC-RPT-* | Karşılandı |
 | FR-45 – FR-50 (Veri/Genel) | 4.3, 5.1, 6.1 | TC-DB-*, TC-DEMO-*, manuel | Karşılandı |
-| NFR-01 – NFR-20 | 3, 7, 8 | Ölçüm + manuel doğrulama | Karşılandı |
+| FR-51 – FR-56 (Hesap/Giriş) | 4.3.5, 8 | `test_auth.py`, `test_security.py`, `test_gui.py` | Karşılandı |
+| FR-57 – FR-64 (Kayıt/Portal/Mesaj) | 4.3.6, 4.3.7, 6.3 | `test_messages.py`, `test_grade_sheet.py`, `test_gui.py` | Karşılandı |
+| FR-65 – FR-68 (Dönem kapanışı) | 4.3.8, 5.2 | `test_semesters.py` | Karşılandı |
+| FR-69 – FR-73 (Devamsızlık) | 4.3.9, 5.2 | `test_attendance.py`, `test_integration.py` | Karşılandı |
+| FR-74 – FR-77 (Excel) | 4.7 | `test_excel_export.py`, `test_security.py` | Karşılandı |
+| NFR-01 – NFR-24 | 3, 7, 8 | Ölçüm, `test_performance.py`, `test_security.py`, CI | Karşılandı |
 
 # 9. Kabul Kriterleri
 
@@ -509,15 +631,16 @@ Proje aşağıdaki koşulların tamamı sağlandığında kabul edilir:
 | # | Kabul kriteri | Doğrulama |
 | --- | --- | --- |
 | 1 | Tüm **Must** gereksinimler çalışır durumdadır. | FR tablosu + testler |
-| 2 | En az 100 otomatik test geçer. | `pytest` → 106 geçti |
-| 3 | İş katmanı kapsamı ≥ %90'dır. | Ölçülen %97 |
+| 2 | En az 300 otomatik test geçer. | `pytest` → 351 geçti, 1 atlandı |
+| 3 | İş katmanı kapsamı ≥ %98'dir. | Ölçülen %100 |
 | 4 | flake8 sıfır uyarı, pylint ≥ 9.00 üretir. | Ölçülen 10.00 |
 | 5 | Uygulama boş ve dolu veritabanıyla açılır. | Duman testi |
 | 6 | PDF/CSV çıktıları Türkçe karakterlerle doğrudur. | TC-RPT-01/03 |
 | 7 | Silme işlemleri onay ister ve cascade çalışır. | TC-STU-10, TC-CRS-09 |
 | 8 | Beş teslim dokümanı ve kaynak kod eksiksizdir. | Teslim paketi kontrolü |
 | 9 | README kurulum ve kullanım adımlarını içerir. | Doküman incelemesi |
-| 10 | CI yapılandırması test + kalite adımlarını çalıştırır. | `.github/workflows/ci.yml` |
+| 10 | CI yapılandırması Windows/Linux × Python 3.11-3.13 matrisinde test, kalite ve güvenlik adımlarını çalıştırır. | `.github/workflows/ci.yml` |
+| 11 | Güvenlik taraması (bandit) ve bağımlılık taraması (pip-audit) bulgu üretmez. | `docs/guvenlik_performans_uat.md` |
 
 # 10. Ekler
 
@@ -525,8 +648,8 @@ Proje aşağıdaki koşulların tamamı sağlandığında kabul edilir:
 
 | Öncelik | Adet | Kapsam |
 | --- | --- | --- |
-| Must | 34 | Öğrenci, ders, not, hesaplama, temel raporlama |
-| Should | 12 | Arama, tarih biçimi, sınıf raporu, yedekleme |
+| Must | 54 | Öğrenci, ders, not, hesaplama, raporlama, giriş, portal, dönem kapanışı, devamsızlık, Excel |
+| Should | 19 | Arama, tarih biçimi, sınıf raporu, yedekleme, mesaj türleri, ders taşıma kuralı |
 | Could | 4 | Demo veri, F5 yenileme, durum çubuğu ayrıntıları |
 
 ## 10.2 Varsayılan Ağırlıklar ve Harf Ölçeği
@@ -549,12 +672,12 @@ Proje aşağıdaki koşulların tamamı sağlandığında kabul edilir:
 | 60.00 – 64.99 | DD | 1.00 | Geçti |
 | 50.00 – 59.99 | FD | 0.50 | Kaldı |
 | 0.00 – 49.99 | FF | 0.00 | Kaldı |
+| Devamsızlık > 4 hafta | DZ | 0.00 | Devamsızlıktan Kaldı |
 
 ## 10.3 Gelecek Çalışmalar
 
-- Dönem bazlı filtreleme ve dönem kapanışı,
-- Devamsızlık takibi,
-- Excel (`.xlsx`) dışa aktarma,
-- Çoklu kullanıcı ve öğretmen girişi,
-- Arayüz için `pytest` + `xvfb` tabanlı otomatik testler,
+- Sürüm 2.1'de tamamlananlar: dönem bazlı filtreleme ve kapanış, devamsızlık takibi, Excel dışa aktarma, rol tabanlı giriş, GUI testleri.
+- Sağlık raporu gibi mazeretli devamsızlık türleri,
+- Bütünleme sınavı ve not itiraz süreci,
+- Ağ üzerinden eşzamanlı çok kullanıcı (istemci-sunucu) çalışma,
 - Bulut yedekleme ve isteğe bağlı web portalı.

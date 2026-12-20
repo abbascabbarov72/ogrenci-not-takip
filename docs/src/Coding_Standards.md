@@ -24,7 +24,7 @@ Kapsam dışı bırakılanlar: üçüncü taraf kütüphanelerin kaynak kodu, ot
 
 | Öğe | Kural |
 | --- | --- |
-| Dil | Python 3.10 ve üzeri (geliştirme ve ölçüm: Python 3.15.1) |
+| Dil | Python 3.11 ve üzeri (geliştirme: Python 3.12; CI: 3.11-3.13) |
 | Kodlama | UTF-8, satır sonu LF (Windows'ta Git `core.autocrlf` ayarına bırakılır) |
 | Arayüz | Tkinter / ttk (standart kütüphane) |
 | Veritabanı | SQLite (`sqlite3` standart modülü) |
@@ -381,7 +381,7 @@ def test_letter_grade_boundaries(score, expected):
 
 ## 11.4 Kapsam ve İsimlendirme
 
-- İş katmanı için satır kapsamı hedefi **≥ %90**'dır; mevcut ölçüm **%97**'dir.
+- İş katmanı için satır kapsamı hedefi **≥ %98**'dir (CI eşiği); mevcut ölçüm **%100**'dür. Arayüz kapsamı ayrıca raporlanır (%79).
 - Arayüz (`app/ui`) otomatik kapsam dışıdır; ayrıca duman testiyle doğrulanır.
 - Test adları Türkçe davranışı İngilizce anahtar kelimelerle anlatır: `test_invalid_credit_rejected`, `test_course_delete_cascades_grades`.
 - Test verisi gerçekçi ama küçüktür; her test yalnızca ihtiyaç duyduğu kaydı oluşturur.
@@ -472,8 +472,9 @@ Her pull request aşağıdaki listeye göre incelenir. İşaretlenmeyen madde va
 
 | Metrik | Sonuç | Durum |
 | --- | --- | --- |
-| Test sayısı | 106 geçti, 0 başarısız | Uyumlu |
-| İş katmanı kapsamı (`app/ui` hariç) | %97 (606 satırdan 588'i) | Uyumlu |
+| Test sayısı | 351 geçti, 1 atlandı, 0 başarısız | Uyumlu |
+| İş katmanı kapsamı (`app/ui` hariç) | %100 (1.521 satır) | Uyumlu |
+| bandit / pip-audit | 0 bulgu / açık yok | Uyumlu |
 | flake8 | 0 uyarı | Uyumlu |
 | pylint | 10.00 / 10 | Uyumlu |
 | Maksimum satır uzunluğu | 100 | Uyumlu |

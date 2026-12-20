@@ -19,6 +19,7 @@ import io
 import re
 import shutil
 import subprocess
+import time
 import sys
 import tempfile
 from dataclasses import dataclass
@@ -34,8 +35,8 @@ OUT_DIR = BASE_DIR / "docs" / "deliverables"
 ICON_PATH = BASE_DIR / "assets" / "app_icon.png"
 
 APP_NAME = "Öğrenci Not Takip Sistemi"
-APP_VERSION = "1.0.0"
-DOC_DATE = "31.10.2026"
+APP_VERSION = "2.1.0"
+DOC_DATE = "20.12.2026"
 
 TEAM = (
     "Abbas Jabbarli",
@@ -393,7 +394,7 @@ def cover_html(spec: DocSpec) -> str:
 <section class="cover">
   <div class="cover-brand">{APP_NAME} · {APP_VERSION}</div>
   {icon_tag}
-  <div class="cover-kicker">Yazılım Mühendisliği Proje Dokümanı</div>
+  <div class="cover-kicker">YZM6301 Yazılım Kalitesi Proje Dokümanı</div>
   <h1 class="cover-title">{spec.title}</h1>
   <p class="cover-subtitle">{spec.subtitle}</p>
   <div class="cover-meta">
@@ -463,6 +464,9 @@ def html_to_pdf(browser: Path, html_path: Path, pdf_path: Path) -> None:
             "--no-pdf-header-footer",
             "--run-all-compositor-stages-before-draw",
             "--virtual-time-budget=8000",
+            # Açık bir Edge/Chrome penceresi varsa headless süreç ona devredilip
+            # hemen çıkmasın diye ayrı profil kullanılır.
+            f"--user-data-dir={pdf_path.parent / 'browser-profile'}",
             f"--print-to-pdf={pdf_path}",
             html_path.as_uri(),
         ],
@@ -470,6 +474,12 @@ def html_to_pdf(browser: Path, html_path: Path, pdf_path: Path) -> None:
         text=True,
         timeout=180,
     )
+    # Edge bazen PDF'i yazmayı süreç çıktıktan sonra bitirir; kısa süre beklenir.
+    deadline = time.monotonic() + 60
+    while time.monotonic() < deadline and not (
+            pdf_path.is_file() and pdf_path.stat().st_size >= 1000):
+        time.sleep(0.5)
+    time.sleep(1)
     if not pdf_path.is_file() or pdf_path.stat().st_size < 1000:
         raise RuntimeError(
             f"PDF üretilemedi (çıkış kodu {result.returncode}).\n{result.stderr[-800:]}"
@@ -514,8 +524,8 @@ def stamp(raw_pdf: Path, target: Path, spec: DocSpec) -> int:
 
     writer = PdfWriter()
     for index, page in enumerate(reader.pages):
-        page.merge_page(overlay.pages[index])
-        writer.add_page(page)
+        added = writer.add_page(page)
+        added.merge_page(overlay.pages[index])
 
     writer.add_metadata(
         {

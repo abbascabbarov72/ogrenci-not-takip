@@ -59,8 +59,15 @@ def window(tmp_path, demo_template):
         win._on_close()  # pylint: disable=protected-access
 
 
-def _login(win, username, password="1234"):
+def _role_for(username: str) -> str:
+    if username.startswith("ogrenciisleri"):
+        return "registrar"
+    return "student" if username.startswith("ogrenci") else "teacher"
+
+
+def _login(win, username, password="1234", role=None):
     view = win.login_view
+    view.set_role(role or _role_for(username))
     view.username.set(username)
     view.password.set(password)
     view.submit()
@@ -253,3 +260,64 @@ def test_real_database_requires_strong_password_accounts(tmp_path):
         assert win.current_user.username == "hoca"
     finally:
         win._on_close()  # pylint: disable=protected-access
+
+
+# ------------------------------------------------------------ Öğrenci İşleri
+def test_registrar_panel_pages_and_limits(window):
+    from app.ui.app_window import REGISTRAR_PAGES  # pylint: disable=import-outside-toplevel
+
+    _login(window, "ogrenciisleri")
+    assert window.current_user.is_registrar
+    assert "Öğrenci İşleri Paneli" in window.title()
+    keys = {str(button): key for key, button in window.teacher_nav_buttons.items()}
+    parent = window.teacher_nav_buttons["students"].master
+    visible = [keys[str(w)] for w in parent.pack_slaves() if str(w) in keys]
+    assert visible == [key for key, _ in REGISTRAR_PAGES]
+    for key, label in REGISTRAR_PAGES:
+        window.show_page(key)
+        window.update_idletasks()
+        assert str(window.notebook.select()) == str(window.teacher_pages[key])
+        assert label in window.status_var.get()
+    before = str(window.notebook.select())
+    window.show_page("grades")  # not girişi Öğrenci İşleri'nde yok
+    assert str(window.notebook.select()) == before
+    window.logout()
+    _login(window, "ogretmen1")
+    assert window.teacher_nav_buttons["departments"].winfo_manager() == ""
+    assert window.teacher_nav_buttons["grades"].winfo_manager() == "pack"
+
+
+def test_registrar_manages_departments(window):
+    _login(window, "ogrenciisleri")
+    window.show_page("departments")
+    tab = window.departments_tab
+    start = len(tab.tree.get_children())
+    tab.name_var.set("Endüstri Mühendisliği")
+    tab._on_add()  # pylint: disable=protected-access
+    assert len(tab.tree.get_children()) == start + 1
+    new_id = next(i for i in tab.tree.get_children()
+                  if tab.tree.item(i, "values")[0] == "Endüstri Mühendisliği")
+    tab.tree.selection_set(new_id)
+    tab._on_select()  # pylint: disable=protected-access
+    tab.name_var.set("Endüstri Müh.")
+    tab._on_update()  # pylint: disable=protected-access
+    assert window.department_service.get(int(new_id)).name == "Endüstri Müh."
+    count = len(tab.tree.get_children())
+    tab._clear_form()  # pylint: disable=protected-access
+    tab._on_add()  # boş ad reddedilir  # pylint: disable=protected-access
+    assert len(tab.tree.get_children()) == count
+
+
+def test_login_role_selector_blocks_wrong_role(window):
+    view = window.login_view
+    view.set_role("student")
+    assert "öğrenci numaranız" in view.hint.get()
+    view.username.set("ogretmen1")
+    view.password.set("1234")
+    view.submit()
+    window.update_idletasks()
+    assert window.current_user is None
+    view.set_role("teacher")
+    view.submit()
+    window.update_idletasks()
+    assert window.current_user is not None and window.current_user.is_teacher

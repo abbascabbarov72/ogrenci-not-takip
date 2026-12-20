@@ -267,6 +267,7 @@ def test_font_fallback_when_no_unicode_font(monkeypatch):
 
 # ---------------------------------------------------------- veritabanı
 def test_failed_migration_rolls_back(tmp_path, monkeypatch):
+    last_good = max(database.MIGRATIONS)
     broken = dict(database.MIGRATIONS)
     broken[99] = ("CREATE TABLE gecici (x INTEGER)", "BOZUK SQL")
     monkeypatch.setattr(database, "MIGRATIONS", broken)
@@ -275,7 +276,7 @@ def test_failed_migration_rolls_back(tmp_path, monkeypatch):
         Database(tmp_path / "bozuk.db")
     conn = sqlite3.connect(tmp_path / "bozuk.db")
     try:
-        assert conn.execute("PRAGMA user_version").fetchone()[0] == 4
+        assert conn.execute("PRAGMA user_version").fetchone()[0] == last_good
         names = {r[0] for r in conn.execute("SELECT name FROM sqlite_master")}
         assert "gecici" not in names
     finally:

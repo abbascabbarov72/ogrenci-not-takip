@@ -12,10 +12,12 @@ import random
 from dataclasses import dataclass
 from pathlib import Path
 
+from app.config import ROLE_LABELS
 from app.database import Database
 from app.errors import ValidationError
 from app.services.auth_service import AuthService, verify_password
 from app.services.course_service import CourseService
+from app.services.department_service import DepartmentService
 from app.services.message_service import MessageService
 from app.services.student_service import StudentService
 
@@ -32,6 +34,12 @@ TEACHERS = (
     ("ogretmen3", "Selin Arslan", "Doç. Dr. Selin Arslan"),
     ("ogretmen4", "Murat Şen", "Öğr. Gör. Murat Şen"),
 )
+
+# Öğrenci İşleri hesabı: (kullanıcı adı, ad soyad)
+REGISTRARS = (("ogrenciisleri", "Deniz Aksoy"),)
+
+# Henüz öğrencisi olmayan tanımlı bölüm (Bölümler ekranında silme denenebilir).
+EXTRA_DEPARTMENTS = ("Elektrik-Elektronik Mühendisliği",)
 
 # (kod, ad, kredi, dönem, öğretmen, sınıf düzeyi, zorluk: puana eklenen sapma)
 COURSES = (
@@ -135,6 +143,7 @@ def load_demo_data(db: Database) -> int:
     courses = _demo_courses(db, teachers)
     accounts, students = _demo_students(db)
     inserted = len(teachers) + len(courses) + 2 * len(students)
+    inserted += _demo_registrars(db)
     inserted += _demo_grades(db, rng, courses, students)
     inserted += _demo_messages(db, rng, teachers, courses, accounts)
     inserted += _demo_attendance(db)
@@ -173,6 +182,16 @@ def _demo_teachers(db) -> dict:
                                       enforce_policy=False)
         for username, full_name, _ in TEACHERS
     }
+
+
+def _demo_registrars(db) -> int:
+    """Öğrenci İşleri hesabı ve ek tanımlı bölüm; eklenen kayıt sayısını döndürür."""
+    auth, departments = AuthService(db), DepartmentService(db)
+    for username, full_name in REGISTRARS:
+        auth.create_registrar(username, full_name, DEMO_PASSWORD, enforce_policy=False)
+    for name in EXTRA_DEPARTMENTS:
+        departments.add(name)
+    return len(REGISTRARS) + len(EXTRA_DEPARTMENTS)
 
 
 def _demo_courses(db, teachers) -> list:
@@ -390,17 +409,17 @@ def _mark_read(db, rng) -> None:
 class DemoAccount:
     """Giriş ekranındaki "Demo Hesapları" panelinde gösterilen bir hesap."""
 
-    role: str  # "teacher" | "student"
+    role: str  # "teacher" | "student" | "registrar"
     username: str
     password: str
     full_name: str
 
     @property
     def role_label(self) -> str:
-        return "Öğretmen" if self.role == "teacher" else "Öğrenci"
+        return ROLE_LABELS.get(self.role, self.role)
 
 
-PANEL_LIMITS = (("teacher", 4), ("student", 5))
+PANEL_LIMITS = (("teacher", 4), ("student", 5), ("registrar", 1))
 
 
 def demo_accounts(db: Database) -> list[DemoAccount]:
@@ -409,7 +428,7 @@ def demo_accounts(db: Database) -> list[DemoAccount]:
     Yalnızca demo veritabanında dolu döner. Her hesap için saklanan parola özeti
     demo şifresiyle doğrulanır; şifresi değiştirilmiş hesaplar gösterilmez, yerine
     sıradaki geçerli hesap gelir. Giriş yapılmaz (last_login değişmez).
-    En fazla 4 öğretmen ve 5 öğrenci, oluşturulma sırasıyla döner.
+    En fazla 4 öğretmen, 5 öğrenci ve 1 Öğrenci İşleri hesabı, oluşturulma sırasıyla döner.
     """
     if not is_demo(db):
         return []

@@ -79,7 +79,7 @@ python -m pip_audit -r requirements.txt -r requirements-dev.txt
 
 | Metrik | Sonuç | Hedef | Durum |
 | --- | --- | --- | --- |
-| Toplanan test | 352 | ≥ 300 | Karşılandı |
+| Toplanan test | 370 | ≥ 300 | Karşılandı |
 | Geçen test | 351 | Tümü | Karşılandı |
 | Başarısız test | 0 | 0 | Karşılandı |
 | Atlanan test | 1 (`data/demo.db` yoksa demo paneli testi) | - | Bilgi |
@@ -105,7 +105,8 @@ python -m pip_audit -r requirements.txt -r requirements-dev.txt
 | `tests/test_courses.py` | 18 | Ders CRUD, kod normalizasyonu, kredi |
 | `tests/test_demo_data.py` | 16 | Demo veritabanı, idempotentlik, gerçek veriyi koruma |
 | `tests/test_semesters.py` | 13 | Dönem listesi, kapatma/açma, tetikleyiciler, ders taşıma |
-| `tests/test_gui.py` | 12 | Giriş, öğretmen sekmeleri, dönem kilidi, devamsızlık ekranı, portal |
+| `tests/test_gui.py` | 15 | Giriş, rol seçimi, öğretmen ve Öğrenci İşleri sekmeleri, dönem kilidi, devamsızlık, portal |
+| `tests/test_registrar.py` | 15 | Şema sürüm 5 geçişi, bölüm tanımları, Öğrenci İşleri hesabı, rol uyuşmazlığı |
 | `tests/test_messages.py` | 10 | Mesaj hedefleri, okunmamış sayısı, ders kaydı |
 | `tests/test_reports.py` | 9 | CSV, PDF, önizleme |
 | `tests/test_grade_sheet.py` | 9 | Toplu not girişi, tek işlem |
@@ -115,7 +116,7 @@ python -m pip_audit -r requirements.txt -r requirements-dev.txt
 | `tests/test_migration.py` | 5 | Sürüm 1 veritabanının taşınması, otomatik yedek, geri alma |
 | `tests/test_integration.py` | 3 | Uçtan uca: not → devamsızlık → dönem kapanışı → Excel, Türkçe yol |
 | `tests/test_performance.py` | 1 | 300 öğrencide rapor süreleri (`slow`) |
-| **Toplam** | **352** | - |
+| **Toplam** | **370** | - |
 
 ## 3.3 Kapsam Detayı
 
@@ -373,7 +374,7 @@ Ayrıntılı güvenlik kontrol listesi (GK-01…GK-11), performans tabloları ve
 
 ## 5.1 Genel Değerlendirme
 
-- 352 testin 351'i **geçmiş**, 1'i ortam koşulu nedeniyle atlanmıştır (`data/demo.db` yoksa); başarısız test yoktur.
+- 370 testin 369'u **geçmiş**, 1'i ortam koşulu nedeniyle atlanmıştır (`data/demo.db` yoksa); başarısız test yoktur.
 - İş katmanı kapsamı **%100**'dür; CI eşiği %98'dir.
 - Arayüz katmanı otomatik GUI testleriyle **%79** kapsanmıştır.
 - Statik analizde **sıfır flake8 uyarısı**, **10.00 pylint puanı**, **sıfır bandit bulgusu** ve **sıfır bilinen bağımlılık açığı** elde edilmiştir.
@@ -431,6 +432,7 @@ Ayrıntılı güvenlik kontrol listesi (GK-01…GK-11), performans tabloları ve
 | FR-65 – FR-68 Dönem kapanışı | `test_semesters.py` | Tam |
 | FR-69 – FR-73 Devamsızlık | `test_attendance.py`, `test_integration.py`, `test_gui.py` | Tam |
 | FR-74 – FR-77 Excel | `test_excel_export.py`, `test_security.py` | Tam |
+| FR-78 – FR-83 Öğrenci İşleri, giriş türü | `test_registrar.py`, `test_gui.py` | Tam (FR-83 manuel) |
 | NFR-01 – NFR-24 | Ölçüm, statik analiz, güvenlik taraması, GUI testleri | Tam |
 
 **Must gereksinimlerin tamamı** en az bir test veya manuel doğrulama ile kontrol edilmiştir. Should/Could gereksinimleri de kapsanmıştır; gelecek sürüm özellikleri kapsam dışıdır.
@@ -451,7 +453,7 @@ Ayrıntılı güvenlik kontrol listesi (GK-01…GK-11), performans tabloları ve
 
 ## 6.1 Sonuç
 
-Öğrenci Not Takip Sistemi sürüm 2.1, tanımlanan **Must** gereksinimlerin tamamını (FR-01…FR-77) karşılamaktadır. 352 otomatik testin 351'i geçmiş (1 ortam koşullu atlama), iş katmanı kapsamı %100'e, arayüz kapsamı %79'a ulaşmış; flake8, pylint, bandit ve pip-audit temiz sonuç vermiştir.
+Öğrenci Not Takip Sistemi sürüm 2.1, tanımlanan **Must** gereksinimlerin tamamını (FR-01…FR-83) karşılamaktadır. 370 otomatik testin 369'u geçmiş (1 ortam koşullu atlama), iş katmanı kapsamı %100'e, arayüz kapsamı %79'a ulaşmış; flake8, pylint, bandit ve pip-audit temiz sonuç vermiştir.
 
 Yazılım final teslimi için **hazırdır**. Açık kalan tek madde, gerçek bir öğretim görevlisi ve öğrenciyle yapılacak kullanıcı kabul testidir (HK-07); senaryolar `docs/guvenlik_performans_uat.md` içinde hazırdır.
 
@@ -467,7 +469,7 @@ Yazılım final teslimi için **hazırdır**. Açık kalan tek madde, gerçek bi
 | Öğe | Durum |
 | --- | --- |
 | Kaynak kod | Hazır |
-| Test betikleri | Hazır (352 test) |
+| Test betikleri | Hazır (370 test) |
 | Güvenlik / performans / UAT dokümanı | Hazır (`docs/guvenlik_performans_uat.md`), UAT oturumu ekipte |
 | Test raporu | Bu doküman |
 | Kalite metrikleri | Hazır (`docs/kalite.md`) |
@@ -523,7 +525,7 @@ SKIPPED [1] tests\test_demo_login_panel.py:56: data/demo.db yok
 
 ## 7.2 Test Envanteri
 
-Dosya başına test sayıları Bölüm 3.2'deki tablodadır (toplam 352, parametrik çarpanlar dahil).
+Dosya başına test sayıları Bölüm 3.2'deki tablodadır (toplam 370, parametrik çarpanlar dahil).
 
 ## 7.3 Kullanılan Fixture'lar
 

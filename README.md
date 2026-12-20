@@ -18,8 +18,10 @@ olmak üzere iki rol görünümü sunar.
 
 ## Özellikler
 
-- **Rol görünümleri:** giriş ekranından öğretmen/giriş veya öğrenci portalı seçimi; üst menülü
-  öğretmen paneli ve sol kenar çubuklu öğrenci portalı.
+- **Rol görünümleri:** giriş ekranında Öğretmen / Öğrenci / Öğrenci İşleri seçimi; üst menülü
+  öğretmen paneli, sol kenar çubuklu öğrenci portalı ve Öğrenci İşleri paneli.
+- **Öğrenci İşleri (v2.1):** öğrenci ekleme/silme/düzenleme, bölüm tanımlama (Bölümler ekranı),
+  ders tanımlama ve raporlar; not ve yoklama girişi öğretmende kalır.
 - **Öğrenci yönetimi:** ekleme, güncelleme, silme, numara/ad/bölüm/e-posta ile arama.
 - **Ders yönetimi:** ders kodu, ad, kredi, öğretim görevlisi ve dönem bilgisi.
 - **Not yönetimi:** Vize, Final, Ödev ve Proje notları; her sınav türü için varsayılan ağırlık.
@@ -35,7 +37,7 @@ olmak üzere iki rol görünümü sunar.
 - **Veri güvenliği:** SQLite yabancı anahtar kısıtları, silme işlemlerinde otomatik cascade,
   menüden veritabanı yedeği alma.
 - **Demo veri:** ayrı demo veritabanında 4 öğretmen, 30 öğrenci, 8 ders, notlar, mesajlar ve yoklama.
-- **Test ve kalite:** 352 pytest testi (GUI testleri dahil), iş katmanında %100 kapsam,
+- **Test ve kalite:** 370 pytest testi (GUI testleri dahil), iş katmanında %100 kapsam,
   `flake8`, `pylint`, `bandit`, `pip-audit`; Windows + Linux × Python 3.11-3.13 CI matrisi.
 
 ![Notlar sekmesi](docs/ekran-notlar.png)
@@ -80,7 +82,10 @@ Alternatif olarak `calistir.bat` dosyasına çift tıklayabilirsiniz.
 - Gerçek veritabanında hiç öğretmen hesabı yoksa ilk açılışta **İlk Kurulum** ekranı
   ilk öğretmen hesabını oluşturur; sorumlusu atanmamış mevcut dersler bu hesaba atanır.
 - Öğrenci hesapları **Öğrenciler** ekranındaki **Hesap Oluştur / Şifre Sıfırla** ile açılır;
-  kullanıcı adı öğrenci numarasıdır. Diğer öğretmenler **Hesap → Öğretmen Hesabı Ekle**.
+  kullanıcı adı öğrenci numarasıdır. Diğer öğretmenler **Hesap → Öğretmen Hesabı Ekle**,
+  Öğrenci İşleri personeli **Hesap → Öğrenci İşleri Hesabı Ekle** ile eklenir.
+- Girişte hesap türü seçilir; hesap başka türdeyse giriş reddedilir ve doğru tür söylenir
+  (yalnızca şifre doğruysa).
 - `--demo`, gerçek veritabanına (`data/notlar.db`) veya gerçek veri içeren başka bir dosyaya
   asla yüklenmez.
 
@@ -93,6 +98,7 @@ kullanır; gerçek hesaplarda şifre kuralı geçerlidir.
 | --- | --- | --- |
 | Öğretmen | `ogretmen1`, `ogretmen2`, `ogretmen3`, `ogretmen4` | `1234` |
 | Öğrenci | `ogrenci1` … `ogrenci30` | `1234` |
+| Öğrenci İşleri | `ogrenciisleri` | `1234` |
 
 ### Veritabanı sürüm geçişi
 
@@ -199,7 +205,7 @@ ogrenci-not-takip/
 │   │   └── excel_export.py     # xlsx yazımı, formül enjeksiyonu koruması
 │   └── ui/                     # Tkinter ekranları (giriş, öğretmen paneli, portal,
 │                               # notlar, devamsızlık, raporlar, mesajlar)
-├── tests/                      # 352 pytest testi (GUI, güvenlik, performans dahil)
+├── tests/                      # 370 pytest testi (GUI, güvenlik, performans dahil)
 ├── tools/                      # benchmark.py, doküman/diyagram/ekran görüntüsü betikleri
 ├── docs/
 │   ├── src/                    # Doküman kaynakları (Markdown + Project_Definition.txt)
@@ -223,11 +229,12 @@ Katmanlar arası bağımlılık tek yönlüdür: `ui → services → database`.
 | `students` | Öğrenci kayıtları (`student_no` benzersiz, `class_year`) |
 | `courses` | Dersler (`code` benzersiz, kredi 1-10, `semester`, `teacher_id`) |
 | `grades` | Notlar; `(student_id, course_id, exam_type)` benzersiz |
-| `users` | Öğretmen/öğrenci hesapları, PBKDF2 parola özeti |
+| `users` | Öğretmen / öğrenci / Öğrenci İşleri hesapları, PBKDF2 parola özeti |
 | `enrollments` | Öğrenci–ders kayıtları |
 | `messages`, `message_recipients` | Mesajlar ve okunma bilgisi |
 | `semesters` | Dönem açık/kapalı durumu (sürüm 3) |
 | `attendance` | Haftalık yoklama, hafta 1-14 (sürüm 4) |
+| `departments` | Tanımlı bölümler (sürüm 5) |
 | `meta` | Demo işareti gibi ayarlar |
 
 - Silmeler `ON DELETE CASCADE` ile alt kayıtlara yansır; `PRAGMA foreign_keys = ON` her
@@ -249,7 +256,7 @@ python -m pylint app main.py
 
 | Metrik | Sonuç |
 | --- | --- |
-| pytest | **351 geçti, 1 atlandı** (352 test) |
+| pytest | **369 geçti, 1 atlandı** (370 test) |
 | Kapsam (iş katmanı, `app/ui` hariç) | **%100** (CI eşiği %98) |
 | Arayüz kapsamı (GUI testleri) | **%79** |
 | flake8 | **0 uyarı** (satır ≤ 100, karmaşıklık ≤ 12) |
@@ -268,9 +275,9 @@ Beş teslim dokümanı `docs/deliverables/` altındadır:
 | --- | --- | --- |
 | [`Project_Definition.txt`](docs/deliverables/Project_Definition.txt) | Proje tanımı, konu, amaç, araçlar | - |
 | [`Coding_Standards.pdf`](docs/deliverables/Coding_Standards.pdf) | Kodlama ve kalite standartları | 13 |
-| [`Requirement_Spec_Doc.pdf`](docs/deliverables/Requirement_Spec_Doc.pdf) | 77 işlevsel + 24 işlevsel olmayan gereksinim, arayüz görüntüleri | 26 |
+| [`Requirement_Spec_Doc.pdf`](docs/deliverables/Requirement_Spec_Doc.pdf) | 83 işlevsel + 24 işlevsel olmayan gereksinim, arayüz görüntüleri | 27 |
 | [`Design_Doc.pdf`](docs/deliverables/Design_Doc.pdf) | Mimari, servisler, şema sürümleri, güvenlik/performans, 15 tasarım kararı | 32 |
-| [`Test_Results_Doc.pdf`](docs/deliverables/Test_Results_Doc.pdf) | 352 test, kapsam, CI, hata günlüğü | 20 |
+| [`Test_Results_Doc.pdf`](docs/deliverables/Test_Results_Doc.pdf) | 370 test, kapsam, CI, hata günlüğü | 20 |
 
 PDF'ler Markdown kaynaklarından üretilir. Yeniden üretmek için (Edge veya Chrome gerekir):
 

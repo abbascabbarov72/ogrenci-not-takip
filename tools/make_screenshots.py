@@ -88,7 +88,11 @@ def capture_tab(name: str, filename: str) -> Path | None:
         "ogrenci_ofis": "office",
         "ogrenci_mesajlar": "messages",
     }
-    if name in teacher_pages:
+    registrar_pages = {"isleri_bolumler": "departments"}
+    if name in registrar_pages:
+        window.login(window.auth_service.registrars()[0])
+        window.show_page(registrar_pages[name])
+    elif name in teacher_pages:
         window.show_page(teacher_pages[name])
     elif name in student_pages:
         window.show_student()
@@ -330,6 +334,7 @@ def main() -> int:
         ("ogrenci_ortalama", "ekran-ogrenci-ortalama.png"),
         ("ogrenci_ofis", "ekran-ogrenci-ofis.png"),
         ("ogrenci_mesajlar", "ekran-ogrenci-mesajlar.png"),
+        ("isleri_bolumler", "ekran-isleri-bolumler.png"),
     ):
         capture_tab(name, filename)
 

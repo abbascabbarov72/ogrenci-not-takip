@@ -49,7 +49,7 @@ def test_every_shown_account_logs_in_with_shown_password(demo_db):
     accounts = demo_accounts(demo_db)
     assert [a.username for a in accounts] == [
         "ogretmen1", "ogretmen2", "ogretmen3", "ogretmen4",
-        "ogrenci1", "ogrenci2", "ogrenci3", "ogrenci4", "ogrenci5"]
+        "ogrenci1", "ogrenci2", "ogrenci3", "ogrenci4", "ogrenci5", "ogrenciisleri"]
     _assert_all_log_in(demo_db, accounts)
 
 
@@ -80,7 +80,8 @@ def test_accounts_come_from_database_not_hardcoded(demo_db):
     names = [a.username for a in demo_accounts(demo_db)]
     assert "ogretmen2" not in names and "ogrenci1" not in names
     assert names == ["ogretmen1", "ogretmen3", "ogretmen4",
-                     "ogrenci2", "ogrenci3", "ogrenci4", "ogrenci5", "ogrenci6"]
+                     "ogrenci2", "ogrenci3", "ogrenci4", "ogrenci5", "ogrenci6",
+                     "ogrenciisleri"]
     _assert_all_log_in(demo_db, demo_accounts(demo_db))
 
 
@@ -173,4 +174,4 @@ def test_load_demo_data_is_needed_for_panel(db):
     """Boş veritabanı panel göstermez; demo verisi yüklenince gösterir."""
     assert not demo_accounts(db)
     load_demo_data(db)
-    assert len(demo_accounts(db)) == 9
+    assert len(demo_accounts(db)) == 10

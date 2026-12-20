@@ -2,6 +2,8 @@
 
 from dataclasses import dataclass, field
 
+from app.config import ROLE_LABELS
+
 
 @dataclass(frozen=True)
 class Student:
@@ -148,7 +150,7 @@ class ClassSummary:
 
 @dataclass(frozen=True)
 class User:
-    """Giriş yapabilen hesap (öğretmen veya öğrenci)."""
+    """Giriş yapabilen hesap (öğretmen, öğrenci veya Öğrenci İşleri)."""
 
     id: int
     username: str
@@ -163,6 +165,15 @@ class User:
     @property
     def is_student(self) -> bool:
         return self.role == "student"
+
+    @property
+    def is_registrar(self) -> bool:
+        """Öğrenci İşleri: öğrenci, bölüm ve ders kayıtlarını yönetir."""
+        return self.role == "registrar"
+
+    @property
+    def role_label(self) -> str:
+        return ROLE_LABELS.get(self.role, self.role)
 
     @classmethod
     def from_row(cls, row: dict) -> "User":
@@ -248,3 +259,17 @@ class AttendanceRow:
     @property
     def status(self) -> str:
         return "Devamsızlıktan Kaldı" if self.over_limit else "Devam ediyor"
+
+
+@dataclass(frozen=True)
+class Department:
+    """Öğrenci İşleri'nin tanımladığı bölüm ve o bölümdeki öğrenci sayısı."""
+
+    id: int
+    name: str
+    student_count: int = 0
+
+    @classmethod
+    def from_row(cls, row: dict) -> "Department":
+        return cls(id=row["id"], name=row["name"],
+                   student_count=int(row.get("student_count") or 0))

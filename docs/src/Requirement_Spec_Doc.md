@@ -282,6 +282,17 @@ Dokümanın izleyen bölümleri şu yapıdadır:
 | FR-76 | Bir dersin devamsızlık listesi Excel olarak kaydedilebilmelidir. | Should | H1-H14 sütunları, devamsız hafta, durum. | `test_excel_export.py` |
 | FR-77 | Dışa aktarılan dosyalarda formül enjeksiyonu engellenmelidir. | Must | `=`, `+`, `-`, `@` ile başlayan kullanıcı metni düz metin olarak yazılır. | `test_security.py`, `test_excel_export.py` |
 
+## 3.13 Öğrenci İşleri ve Giriş Türü (v2.1)
+
+| ID | Gereksinim | Öncelik | Kabul kriteri | Test |
+| --- | --- | --- | --- | --- |
+| FR-78 | Sistemde öğretmen ve öğrenciden ayrı bir "Öğrenci İşleri" hesap türü bulunmalıdır. | Must | Hesap oluşturulur, giriş yapar; panelde yalnızca Öğrenciler, Bölümler, Dersler ve Raporlar görünür. | `test_registrar.py`, `test_gui.py` |
+| FR-79 | Öğrenci İşleri öğrenci ekleyebilmeli, silebilmeli ve bilgilerini düzenleyebilmelidir. | Must | Öğrenciler ekranı tüm işlemlerle açılır. | `test_gui.py` |
+| FR-80 | Öğrenci İşleri bölüm tanımlayabilmeli, yeniden adlandırabilmeli ve silebilmelidir. | Must | Yinelenen ad reddedilir; ad değişince öğrenci kayıtları güncellenir; öğrencisi olan bölüm silinemez. | `test_registrar.py`, `test_gui.py` |
+| FR-81 | Öğrenci İşleri ders tanımlayabilmelidir; not ve yoklama giremez. | Must | Dersler ekranı açılır; Notlar/Devamsızlık ekranlarına geçiş engellenir. | `test_gui.py` |
+| FR-82 | Girişte hesap türü seçilmeli; hesap başka türdeyse giriş reddedilmelidir. | Must | Doğru tür mesajda belirtilir; bu bilgi yalnızca şifre doğruysa verilir. | `test_registrar.py`, `test_gui.py` |
+| FR-83 | Giriş ekranı Caps Lock açıkken uyarı göstermelidir. | Could | Şifre alanı altında "Caps Lock açık". | manuel |
+
 # 4. İşlevsel Olmayan Gereksinimler
 
 | ID | Kategori | Gereksinim | Ölçüt / doğrulama |
@@ -392,6 +403,16 @@ Tetikleyiciler (`trg_grades_closed_*`, `trg_attendance_closed_*`) kapalı dönem
 | `present` | INTEGER | Evet | 1 geldi, 0 gelmedi |
 
 **Benzersizlik:** `UNIQUE (student_id, course_id, week)`.
+
+### `departments` (şema sürüm 5)
+
+| Alan | Tip | Zorunlu | Kural |
+| --- | --- | --- | --- |
+| `id` | INTEGER | Evet | PK |
+| `name` | TEXT | Evet | Benzersiz (büyük/küçük harf duyarsız), 2-80 karakter |
+| `created_at` | TEXT | Evet | Oluşturulma zamanı |
+
+Sürüm 5 ile `users.role` alanı `teacher`, `student` ve `registrar` değerlerini alır.
 
 `users`, `enrollments`, `messages`, `message_recipients` ve `meta` tabloları şema sürüm 2 ile eklenmiştir; alan ayrıntıları Tasarım Dokümanı Bölüm 5'tedir.
 
@@ -628,6 +649,7 @@ Not ekranının 1. adımında dönem seçildiğinde dönem durumu ("açık" / "K
 | FR-65 – FR-68 (Dönem kapanışı) | 4.3.8, 5.2 | `test_semesters.py` | Karşılandı |
 | FR-69 – FR-73 (Devamsızlık) | 4.3.9, 5.2 | `test_attendance.py`, `test_integration.py` | Karşılandı |
 | FR-74 – FR-77 (Excel) | 4.7 | `test_excel_export.py`, `test_security.py` | Karşılandı |
+| FR-78 – FR-83 (Öğrenci İşleri, giriş türü) | 4.3.5, 5.2 | `test_registrar.py`, `test_gui.py` | Karşılandı |
 | NFR-01 – NFR-24 | 3, 7, 8 | Ölçüm, `test_performance.py`, `test_security.py`, CI | Karşılandı |
 
 # 9. Kabul Kriterleri

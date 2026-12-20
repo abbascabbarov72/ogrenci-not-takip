@@ -47,7 +47,7 @@ bir araya getirir. Veri yerel SQLite dosyasında tutulur; internet veya sunucu g
 | Dönem kapanışı (v2.1) | `SemesterService`, `GradesTab` | Dönem filtresi, not kilidi |
 | Devamsızlık (v2.1) | `AttendanceService`, `AttendanceTab` | Haftalık yoklama, DZ işaretleme |
 | Veri yönetimi | `Database`, `demo_data.py` | Şema, sürüm geçişi, transaction, yedek, demo |
-| Kalite | `tests/`, CI | 352 test, %100 iş katmanı kapsamı, statik analiz, güvenlik taraması |
+| Kalite | `tests/`, CI | 370 test, %100 iş katmanı kapsamı, statik analiz, güvenlik taraması |
 
 ## 2.3 Bağlam Diyagramı
 
@@ -301,6 +301,17 @@ Parola biçimi: `pbkdf2_sha256$200000$<tuz hex>$<özet hex>`; karşılaştırma 
 
 Kural sabitleri `app/config.py` içindedir: `TERM_WEEKS = 14`, `ABSENCE_LIMIT_RATIO = 0.30`, `MAX_ABSENT_WEEKS = 4`, `ABSENCE_LETTER = "DZ"`. `GradeService.student_report` ve `course_sheet`, sınırı aşan derste harfi DZ, katsayıyı 0.00 ve durumu "Devamsızlıktan Kaldı" yapar; böylece GNO otomatik düşer.
 
+### 4.3.10 `DepartmentService` ve Öğrenci İşleri rolü (v2.1)
+
+| Metot | Dönüş | İş kuralı |
+| --- | --- | --- |
+| `list()`, `get(id)` | `Department` | Bölüm ve öğrenci sayısı |
+| `add(name)` | `Department` | 2-80 karakter; ad büyük/küçük harf duyarsız benzersiz |
+| `rename(id, name)` | `Department` | Aynı işlemde `students.department` de güncellenir |
+| `delete(id)` | `None` | Bölümde öğrenci varsa reddedilir |
+
+`StudentService.add/update`, yeni bir bölüm adı girildiğinde onu `departments` tablosuna da kaydeder. `AuthService.create_registrar` Öğrenci İşleri hesabı açar; `authenticate(username, password, role)` girişte seçilen türü denetler ve tür uyuşmazlığını yalnızca şifre doğruysa bildirir (kullanıcı bilgisi sızmaz). Arayüzde `AppWindow.role_pages()` role göre üst menüyü belirler: Öğrenci İşleri yalnızca Öğrenciler, Bölümler, Dersler ve Raporlar ekranlarını görür; not ve yoklama ekranlarına geçiş engellenir.
+
 ## 4.4 Not Girişi Sıra Diyagramı
 
 ![Not girişi sıra diyagramı](../diagrams/not-girisi-sira.png)
@@ -444,7 +455,18 @@ CREATE INDEX idx_attendance_course ON attendance(course_id, student_id);
 -- trg_attendance_closed_insert / _update: kapalı dönemde yoklama değişmez
 ```
 
-Şema sürümü `PRAGMA user_version` ile izlenir. `Database._migrate`, eksik her sürümü sırayla, her birini `BEGIN IMMEDIATE ... COMMIT` içinde uygular; hata olursa o sürüm tamamen geri alınır (`test_failed_migration_rolls_back`).
+```sql
+-- Sürüm 5: users tablosu role CHECK'i genişletilerek yeniden kurulur
+--   role IN ('teacher', 'student', 'registrar')
+CREATE TABLE departments (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    name       TEXT NOT NULL UNIQUE COLLATE NOCASE,
+    created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+-- Öğrencilerdeki dolu bölüm adları departments tablosuna aktarılır.
+```
+
+Şema sürümü `PRAGMA user_version` ile izlenir. `Database._migrate`, eksik her sürümü sırayla, her birini `BEGIN IMMEDIATE ... COMMIT` içinde uygular; hata olursa o sürüm tamamen geri alınır (`test_failed_migration_rolls_back`). Sürüm 5 gibi tablo yeniden kurulan adımlar için yabancı anahtar denetimi işlem dışında kapatılır; her adımdan sonra `PRAGMA foreign_key_check` ile adımın yeni bir bütünlük sorunu eklemediği doğrulanır (`test_registrar.py`).
 
 ## 5.3 İlişkiler ve Bütünlük
 
@@ -832,6 +854,7 @@ Güvenlik kontrol listesi, bandit bulguları ve yapılan düzeltmeler `docs/guve
 | FR-65 – FR-68 | `SemesterService`, tetikleyiciler, `GradesTab` | `test_semesters.py` |
 | FR-69 – FR-73 | `AttendanceService`, `AttendanceTab` | `test_attendance.py` |
 | FR-74 – FR-77 | `excel_export.py`, `ReportService` | `test_excel_export.py` |
+| FR-78 – FR-83 | `DepartmentService`, `AuthService`, `departments_tab.py`, `login.py` | `test_registrar.py`, `test_gui.py` |
 
 ## 12.3 Sözlük
 

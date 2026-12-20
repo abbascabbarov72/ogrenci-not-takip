@@ -32,3 +32,10 @@ TERM_WEEKS = 14
 ABSENCE_LIMIT_RATIO = 0.30
 MAX_ABSENT_WEEKS = int(TERM_WEEKS * ABSENCE_LIMIT_RATIO)  # 4 hafta
 ABSENCE_LETTER = "DZ"
+
+# Hesap rolleri ve arayüzde görünen adları.
+ROLE_LABELS = {
+    "teacher": "Öğretmen",
+    "student": "Öğrenci",
+    "registrar": "Öğrenci İşleri",
+}

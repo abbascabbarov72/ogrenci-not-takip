@@ -9,6 +9,7 @@ import hmac
 import os
 import sqlite3
 
+from app.config import ROLE_LABELS
 from app.database import Database
 from app.errors import AuthError, NotFoundError, ValidationError
 from app.models import User
@@ -62,6 +63,10 @@ class AuthService:
         rows = self.db.query("SELECT * FROM users WHERE role = 'teacher' ORDER BY full_name")
         return [User.from_row(row) for row in rows]
 
+    def registrars(self) -> list[User]:
+        rows = self.db.query("SELECT * FROM users WHERE role = 'registrar' ORDER BY full_name")
+        return [User.from_row(row) for row in rows]
+
     def student_account(self, student_id) -> User | None:
         row = self.db.query_one("SELECT * FROM users WHERE student_id = ?", (student_id,))
         return User.from_row(row) if row else None
@@ -77,23 +82,34 @@ class AuthService:
             raise ValidationError("Şifre zorunludur.", field="Şifre")
         return str(password)
 
-    def create_teacher(self, username, full_name, password, password_again=None,
-                       enforce_policy: bool = True) -> User:
+    def _create_staff(self, role, username, full_name, password, password_again,
+                      enforce_policy: bool) -> int:
         name = validate_username(username)
         display = require_text(full_name, "Ad Soyad", max_length=80)
         secret = self._secret(password, enforce_policy)
         if password_again is not None and password_again != password:
             raise ValidationError("Şifreler birbiriyle aynı değil.", field="Şifre (tekrar)")
-        first_teacher = not self.has_teacher()
         try:
-            new_id = self.db.execute(
+            return self.db.execute(
                 "INSERT INTO users (username, password_hash, role, full_name) "
-                "VALUES (?, ?, 'teacher', ?)",
-                (name, hash_password(secret), display),
+                "VALUES (?, ?, ?, ?)",
+                (name, hash_password(secret), role, display),
             )
         except sqlite3.IntegrityError as exc:
             raise ValidationError("Bu kullanıcı adı zaten kullanılıyor.",
                                   field="Kullanıcı adı") from exc
+
+    def create_registrar(self, username, full_name, password, password_again=None,
+                         enforce_policy: bool = True) -> User:
+        """Öğrenci İşleri hesabı: öğrenci, bölüm ve ders kayıtlarını yönetir."""
+        return self.get(self._create_staff("registrar", username, full_name, password,
+                                           password_again, enforce_policy))
+
+    def create_teacher(self, username, full_name, password, password_again=None,
+                       enforce_policy: bool = True) -> User:
+        first_teacher = not self.has_teacher()
+        new_id = self._create_staff("teacher", username, full_name, password,
+                                    password_again, enforce_policy)
         if first_teacher:
             # İlk öğretmen hesabı, sorumlusu atanmamış mevcut dersleri üstlenir.
             self.db.run("UPDATE courses SET teacher_id = ? WHERE teacher_id IS NULL", (new_id,))
@@ -146,13 +162,18 @@ class AuthService:
                     (hash_password(secret), user_id))
 
     # ----------------------------------------------------------------- giriş
-    def authenticate(self, username, password) -> User:
+    def authenticate(self, username, password, role: str | None = None) -> User:
+        """Giriş doğrular. role verilirse hesabın rolü de eşleşmelidir; rol
+        uyuşmazlığı yalnızca şifre doğruysa bildirilir (bilgi sızmaz)."""
         name = (username or "").strip()
         row = self.db.query_one("SELECT * FROM users WHERE username = ?", (name,)) if name \
             else None
         stored = row["password_hash"] if row else _DUMMY_HASH
         if not verify_password(password or "", stored) or row is None:
             raise AuthError(LOGIN_FAILED)
+        if role and row["role"] != role:
+            label = ROLE_LABELS.get(row["role"], row["role"])
+            raise AuthError(f"Bu bir {label} hesabı. Üstten \"{label}\" girişini seçin.")
         self.db.run("UPDATE users SET last_login = datetime('now', 'localtime') WHERE id = ?",
                     (row["id"],))
         return User.from_row(row)

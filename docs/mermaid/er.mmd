@@ -11,6 +11,7 @@ erDiagram
     USERS ||--o{ MESSAGES : "gönderir"
     MESSAGES ||--o{ MESSAGE_RECIPIENTS : "alıcılar"
     USERS ||--o{ MESSAGE_RECIPIENTS : "alır"
+    DEPARTMENTS ||--o{ STUDENTS : "bölüm (ad)"
 
     STUDENTS {
         INTEGER id PK
@@ -55,11 +56,15 @@ erDiagram
         INTEGER closed "0/1"
         TEXT closed_at
     }
+    DEPARTMENTS {
+        INTEGER id PK
+        TEXT name UK
+    }
     USERS {
         INTEGER id PK
         TEXT username UK
         TEXT password_hash "PBKDF2"
-        TEXT role "teacher/student"
+        TEXT role "teacher/student/registrar"
         INTEGER student_id FK
     }
     MESSAGES {

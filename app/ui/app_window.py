@@ -14,6 +14,7 @@ from app.services import (
     AttendanceService,
     AuthService,
     CourseService,
+    DepartmentService,
     EnrollmentService,
     GradeService,
     MessageService,
@@ -24,6 +25,7 @@ from app.services import (
 from app.ui.attendance_tab import AttendanceTab
 from app.ui.common import configure_styles
 from app.ui.courses_tab import CoursesTab
+from app.ui.departments_tab import DepartmentsTab
 from app.ui.dashboard import GradeReportTab, TeacherHomeTab
 from app.ui.dialogs import ChangePasswordDialog, TeacherAccountDialog
 from app.ui.grades_tab import GradesTab
@@ -45,6 +47,16 @@ TEACHER_PAGES = (
     ("messages", "Mesajlar"),
 )
 
+# Öğrenci İşleri: öğrenci, bölüm ve ders kayıtları ile raporlar. Not ve yoklama
+# girişi öğretmende kalır.
+REGISTRAR_PAGES = (
+    ("students", "Öğrenciler"),
+    ("departments", "Bölümler"),
+    ("courses", "Dersler"),
+    ("reports", "Raporlar"),
+)
+NAV_ORDER = TEACHER_PAGES[:3] + (("departments", "Bölümler"),) + TEACHER_PAGES[3:]
+
 
 class AppWindow(tk.Tk):
     """AkademiPusula ana penceresi."""
@@ -63,6 +75,7 @@ class AppWindow(tk.Tk):
         self.message_service = MessageService(db)
         self.semester_service = SemesterService(db)
         self.attendance_service = AttendanceService(db)
+        self.department_service = DepartmentService(db)
 
         self.current_user = None
         self.title(f"AkademiPusula  ·  {config.APP_NAME}")
@@ -124,10 +137,9 @@ class AppWindow(tk.Tk):
         navigation = ttk.Frame(header, style="Card.TFrame")
         navigation.pack(side="left", padx=(14, 0))
         self.teacher_nav_buttons: dict[str, ttk.Button] = {}
-        for key, label in TEACHER_PAGES:
+        for key, label in NAV_ORDER:
             button = ttk.Button(navigation, text=label, style="TopNav.TButton",
                                 command=lambda page=key: self.show_page(page))
-            button.pack(side="left")
             self.teacher_nav_buttons[key] = button
 
         self.notebook = ttk.Notebook(self.teacher_view, style="Hidden.TNotebook")
@@ -135,6 +147,7 @@ class AppWindow(tk.Tk):
         self.home_tab = TeacherHomeTab(self.notebook, self)
         self.students_tab = StudentsTab(self.notebook, self)
         self.courses_tab = CoursesTab(self.notebook, self)
+        self.departments_tab = DepartmentsTab(self.notebook, self)
         self.grades_tab = GradesTab(self.notebook, self)
         self.attendance_tab = AttendanceTab(self.notebook, self)
         self.report_tab = GradeReportTab(self.notebook, self)
@@ -144,6 +157,7 @@ class AppWindow(tk.Tk):
             "home": self.home_tab,
             "students": self.students_tab,
             "courses": self.courses_tab,
+            "departments": self.departments_tab,
             "grades": self.grades_tab,
             "attendance": self.attendance_tab,
             "report": self.report_tab,
@@ -174,16 +188,33 @@ class AppWindow(tk.Tk):
             self.title(f"AkademiPusula  ·  {config.APP_NAME}  ·  İlk Kurulum")
             self.set_status("İlk öğretmen hesabını oluşturun.")
 
+    def role_pages(self) -> tuple:
+        """Oturumdaki kullanıcının üst menüde görebileceği ekranlar."""
+        user = self.current_user
+        if user is None or user.is_student:
+            return ()
+        return REGISTRAR_PAGES if user.is_registrar else TEACHER_PAGES
+
+    def panel_name(self) -> str:
+        user = self.current_user
+        return "Öğrenci İşleri Paneli" if user and user.is_registrar else "Öğretmen Paneli"
+
+    def _layout_nav(self) -> None:
+        for button in self.teacher_nav_buttons.values():
+            button.pack_forget()
+        for key, _label in self.role_pages():  # menü sırası role göre
+            self.teacher_nav_buttons[key].pack(side="left")
+
     def login(self, user) -> None:
         self.current_user = user
-        role = "Öğretmen" if user.is_teacher else "Öğrenci"
-        self.user_var.set(f"{user.full_name}  ·  {role}")
+        self.user_var.set(f"{user.full_name}  ·  {user.role_label}")
         configure_styles(self, user.role)
         self._build_menu()
-        if user.is_teacher:
+        if not user.is_student:
+            self._layout_nav()
             self._show_view(self.teacher_view)
-            self.title(f"AkademiPusula  ·  Öğretmen Paneli  ·  {user.full_name}")
-            self.show_page("home")
+            self.title(f"AkademiPusula  ·  {self.panel_name()}  ·  {user.full_name}")
+            self.show_page(self.role_pages()[0][0])
         else:
             self._show_view(self.student_view)
             self.title(f"AkademiPusula  ·  Öğrenci Portalı  ·  {user.full_name}")
@@ -206,6 +237,7 @@ class AppWindow(tk.Tk):
         self.student_view.reset()
         self.students_tab.reset()
         self.courses_tab.reset()
+        self.departments_tab.reset()
         self.show_entry()
         self.set_status(f"{name} oturumu kapatıldı.")
 
@@ -221,7 +253,7 @@ class AppWindow(tk.Tk):
 
     def show_page(self, key: str) -> None:
         page = self.teacher_pages.get(key)
-        if page is None or self.current_user is None or not self.current_user.is_teacher:
+        if page is None or key not in dict(self.role_pages()):
             return
         if self.grades_tab.step == "sheet" and page is not self.grades_tab \
                 and self.grades_tab.pages["sheet"].is_dirty() and not confirm_discard(self):
@@ -231,7 +263,7 @@ class AppWindow(tk.Tk):
         self.notebook.select(page)
         self._mark_nav(key)
         page.refresh()
-        self.set_status(f"Öğretmen Paneli · {dict(TEACHER_PAGES)[key]}")
+        self.set_status(f"{self.panel_name()} · {dict(self.role_pages())[key]}")
 
     def set_status(self, message: str) -> None:
         self.status_var.set(message)
@@ -255,6 +287,8 @@ class AppWindow(tk.Tk):
         user = self.current_user
         if user is None:
             return
+        if user.is_registrar:
+            return  # Öğrenci İşleri panelinde mesajlar ekranı yok.
         count = self.message_service.unread_count(user)
         label = f"Mesajlar ({count})" if count else "Mesajlar"
         if user.is_teacher:
@@ -267,16 +301,18 @@ class AppWindow(tk.Tk):
         menubar = tk.Menu(self)
         user = self.current_user
         file_menu = tk.Menu(menubar, tearoff=0)
-        if user is not None and user.is_teacher:
+        if user is not None and not user.is_student:
             file_menu.add_command(label="Veritabanını Yedekle...", command=self._backup_database)
             file_menu.add_separator()
         file_menu.add_command(label="Uygulamayı Kapat", command=self._on_close)
         menubar.add_cascade(label="Dosya", menu=file_menu)
         if user is not None:
             account = tk.Menu(menubar, tearoff=0)
-            if user.is_teacher:
+            if not user.is_student:
                 account.add_command(label="Öğretmen Hesabı Ekle...",
                                     command=self._add_teacher_account)
+                account.add_command(label="Öğrenci İşleri Hesabı Ekle...",
+                                    command=lambda: self._add_teacher_account("registrar"))
             account.add_command(label="Şifremi Değiştir...", command=self._change_password)
             account.add_separator()
             account.add_command(label="Çıkış Yap", command=self.logout)
@@ -295,11 +331,12 @@ class AppWindow(tk.Tk):
         if dialog.result:
             self.set_status("Şifreniz değiştirildi.")
 
-    def _add_teacher_account(self) -> None:
-        dialog = TeacherAccountDialog(self, self.auth_service)
+    def _add_teacher_account(self, role: str = "teacher") -> None:
+        dialog = TeacherAccountDialog(self, self.auth_service, role)
         self.wait_window(dialog)
         if dialog.result:
-            self.set_status(f"Öğretmen hesabı oluşturuldu: {dialog.result.username}")
+            self.set_status(f"{dialog.result.role_label} hesabı oluşturuldu: "
+                            f"{dialog.result.username}")
             self.courses_tab.refresh()
 
     def _backup_database(self) -> None:

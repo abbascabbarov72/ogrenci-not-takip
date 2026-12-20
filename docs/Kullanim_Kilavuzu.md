@@ -52,8 +52,12 @@ Tkinter Python ile birlikte gelir. Linux'ta gerekirse `sudo apt install python3-
 
 - **İlk kurulum:** Gerçek veritabanında hiç öğretmen yoksa ilk öğretmen hesabı oluşturulur.
   Şifre en az 8 karakter olmalı, harf ve rakam içermelidir.
+- **Giriş türü:** Üstten **Öğretmen**, **Öğrenci** veya **Öğrenci İşleri** seçilir. Hesap
+  başka bir türdeyse sistem hangi türü seçmeniz gerektiğini söyler. Caps Lock açıksa
+  şifre alanının altında uyarı çıkar.
 - **Demo:** `--demo` ile açıldığında hesaplar giriş ekranında listelenir
-  (`ogretmen1` / `ogrenci1`, şifre `1234`).
+  (`ogretmen1` / `ogrenci1` / `ogrenciisleri`, şifre `1234`). Bir hesaba tıklamak giriş
+  türünü de seçer.
 - **Şifre değiştirme:** Menü → **Hesap → Şifremi Değiştir...**
 
 ## 3. Öğretmen İşlemleri
@@ -142,7 +146,21 @@ Dosyalar varsayılan olarak `cikti/` klasörüne kaydedilir; **Çıktı Klasör�
 
 Öğrenci yalnızca kendi bilgilerini görür.
 
-## 5. Sık Sorulan Sorular
+## 5. Öğrenci İşleri
+
+![Bölümler ekranı](ekran-isleri-bolumler.png)
+
+Öğrenci İşleri panelinde **Öğrenciler**, **Bölümler**, **Dersler** ve **Raporlar** ekranları
+vardır. Not ve yoklama girişi yalnızca öğretmendedir.
+
+- **Öğrenciler:** öğrenci ekleme, bilgilerini güncelleme, silme ve portal hesabı açma /
+  şifre sıfırlama. Bölüm listesi tanımlı bölümlerden gelir.
+- **Bölümler:** bölüm adı yazılıp **Ekle**. Listeden seçip ad değiştirilirse o bölümdeki
+  öğrencilerin kaydı da güncellenir. Öğrencisi olan bölüm silinemez.
+- **Dersler:** ders tanımlama ve sorumlu öğretmen atama.
+- **Hesaplar:** Menü → **Hesap → Öğretmen Hesabı Ekle / Öğrenci İşleri Hesabı Ekle**.
+
+## 6. Sık Sorulan Sorular
 
 **Bir öğrenciye aynı sınav türünden iki not girebilir miyim?**
 Hayır. Mevcut notu güncelleyin.

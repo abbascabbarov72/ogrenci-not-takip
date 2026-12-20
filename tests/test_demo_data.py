@@ -105,7 +105,9 @@ def test_demo_accounts_log_in_with_1234(demo_db):
     for number in range(1, 31):
         user = auth.authenticate(f"ogrenci{number}", "1234")
         assert user.is_student and user.student_id
-    assert [a.role_label for a in demo_accounts(demo_db)] == ["Öğretmen"] * 4 + ["Öğrenci"] * 5
+    assert auth.authenticate("ogrenciisleri", "1234").is_registrar
+    assert [a.role_label for a in demo_accounts(demo_db)] == (
+        ["Öğretmen"] * 4 + ["Öğrenci"] * 5 + ["Öğrenci İşleri"])
 
 
 def test_real_accounts_still_require_strong_password(db):
@@ -136,7 +138,7 @@ def test_data_is_on_disk_for_a_new_process(demo_path):
     out = subprocess.run([sys.executable, "-c", code, str(demo_path)], check=True,
                          capture_output=True, text=True).stdout.split()
     students, courses, users, messages = map(int, out)
-    assert (students, courses, users) == (30, 8, 34) and messages >= 35
+    assert (students, courses, users) == (30, 8, 35) and messages >= 35
 
 
 def test_added_grade_and_message_survive_reopen(tmp_path):

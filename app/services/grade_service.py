@@ -149,10 +149,9 @@ class GradeService:
         return self.get(grade_id)
 
     def delete(self, grade_id) -> None:
+        # get() kayıt yoksa NotFoundError fırlatır.
         self.semesters.ensure_open(self.get(grade_id).course_id)
-        affected = self.db.run("DELETE FROM grades WHERE id = ?", (grade_id,))
-        if not affected:
-            raise NotFoundError("Silinecek not bulunamadı.")
+        self.db.run("DELETE FROM grades WHERE id = ?", (grade_id,))
 
     # ------------------------------------------------------------------ sorgu
     def get(self, grade_id) -> Grade:
@@ -213,7 +212,7 @@ class GradeService:
         courses: list[CourseAverage] = []
         for course_id, entry in grouped.items():
             average = weighted_average(entry["items"])
-            if average is None:
+            if average is None:  # pragma: no cover - CHECK (weight > 0) bunu engeller
                 continue
             absent = course_id in absence_failed
             courses.append(

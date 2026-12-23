@@ -283,6 +283,9 @@ def test_ui_changes_survive_full_restart(tmp_path):
 
     window = AppWindow(open_demo(path), db_path=str(path))
     window.withdraw()
+    main.bring_to_front(window)  # gizli / küçültülmüş başlasa bile görünür olmalı
+    assert window.state() == "normal"
+    window.withdraw()
     try:
         grades = window.grade_service.list_by_student(student.id)
         final = next(g for g in grades if g.course_code == "BIL304" and g.exam_type == "Final")

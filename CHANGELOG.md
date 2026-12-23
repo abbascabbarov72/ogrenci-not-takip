@@ -22,6 +22,8 @@ sürüm numaraları [Semantic Versioning](https://semver.org/lang/tr/) kurallar�
 - **Yeni giriş sayfası:** "Kullanıcı Grubu" seçimi (Öğrenci / Öğretmen / Öğrenci İşleri), seçilen
   türe göre yardım metni, yanlış türle girişte yol gösteren uyarı, Caps Lock uyarısı ve
   üç rolü tanıtan sol panel. Demo hesapları kutusu giriş sayfasından kaldırıldı.
+- Uygulama açılınca penceresi en öne gelir; tam ekran bir editörden çalıştırıldığında
+  arkada kalmaz.
 - **Dönem bazlı filtreleme ve dönem sonu kapanışı (#14):** not ekranında dönem seçimi,
   **Dönemi Kapat / Dönemi Yeniden Aç** düğmesi. Kapalı dönemde not ve yoklama
   eklenemez, değiştirilemez, silinemez; kural hem serviste hem veritabanı

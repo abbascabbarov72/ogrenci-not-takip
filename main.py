@@ -98,6 +98,16 @@ def prepare_database(args) -> Database:
     return db
 
 
+def bring_to_front(window) -> None:
+    """Pencereyi görünür yapıp öne getirir. Aksi halde tam ekran bir editörden
+    (ör. VS Code) çalıştırılınca arkada kalır ve uygulama açılmamış sanılır."""
+    window.deiconify()
+    window.lift()
+    window.attributes("-topmost", True)
+    window.after(700, lambda: window.attributes("-topmost", False))
+    window.focus_force()
+
+
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     try:
@@ -114,6 +124,7 @@ def main(argv: list[str] | None = None) -> int:
     except Exception:
         db.close()
         raise
+    window.after(100, bring_to_front, window)
     window.mainloop()
     return 0
 

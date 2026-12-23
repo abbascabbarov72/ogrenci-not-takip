@@ -23,8 +23,8 @@ olmak üzere iki rol görünümü sunar.
 - **Öğrenci İşleri (v2.1):** öğrenci ekleme/silme/düzenleme, bölüm tanımlama (Bölümler ekranı),
   ders tanımlama, öğrenciyi derse kaydetme (Ders Kayıtları ekranı) ve raporlar; not ve yoklama girişi öğretmende kalır.
 - **Öğretmen kapsamı:** öğretmen yalnızca sorumlusu olduğu dersleri, o derslerin öğrencilerini
-  ve raporlarını görür; öğrenci silemez (silme yalnızca Öğrenci İşleri'nde).
-- **Öğrenci yönetimi:** ekleme, güncelleme, silme (Öğrenci İşleri), numara/ad/bölüm/e-posta ile arama.
+  ve raporlarını görür; öğrenci ekleyemez ve silemez (bunlar Öğrenci İşleri'nde).
+- **Öğrenci yönetimi:** ekleme ve silme (Öğrenci İşleri), güncelleme, numara/ad/bölüm/e-posta ile arama.
 - **Ders yönetimi:** ders kodu, ad, kredi, öğretim görevlisi ve dönem bilgisi.
 - **Not yönetimi:** Vize, Final, Ödev ve Proje notları; her sınav türü için varsayılan ağırlık.
 - **Otomatik hesaplama:** ders bazlı ağırlıklı ortalama, harf notu, geçme durumu ve kredi
@@ -39,7 +39,7 @@ olmak üzere iki rol görünümü sunar.
 - **Veri güvenliği:** SQLite yabancı anahtar kısıtları, silme işlemlerinde otomatik cascade,
   menüden veritabanı yedeği alma.
 - **Demo veri:** ayrı demo veritabanında 4 öğretmen, 30 öğrenci, 8 ders, notlar, mesajlar ve yoklama.
-- **Test ve kalite:** 376 pytest testi (GUI testleri dahil), iş katmanında %100 kapsam,
+- **Test ve kalite:** 377 pytest testi (GUI testleri dahil), iş katmanında %100 kapsam,
   `flake8`, `pylint`, `bandit`, `pip-audit`; Windows + Linux × Python 3.11-3.13 CI matrisi.
 
 ![Notlar sekmesi](docs/ekran-notlar.png)
@@ -121,7 +121,8 @@ Veritabanı ve çıktı klasörleri ilk çalıştırmada otomatik oluşturulur:
 
 0. Açılışta **Öğretmen** veya **Öğrenci** rolünü seçin; "Hızlı Demo Geçişi" bağlantıları
    giriş formunu doldurmadan ilgili panele geçer.
-1. **Öğretmen Paneli → Öğrenciler** ekranından öğrenci ekleyin (öğrenci numarası benzersizdir).
+1. **Öğrenci İşleri → Öğrenciler** ekranından öğrenci ekleyin (öğrenci numarası benzersizdir),
+   **Ders Kayıtları** ekranından derse kaydedin.
 2. **Dersler** sekmesinden ders tanımlayın; kredi 1-10 arasında tam sayı olmalıdır.
 3. **Notlar** sekmesinde öğrenci ve dersi seçip sınav türünü, puanı ve ağırlığı girin.
    Ağırlık boş bırakılırsa sınav türünün varsayılan ağırlığı kullanılır.
@@ -207,7 +208,7 @@ ogrenci-not-takip/
 │   │   └── excel_export.py     # xlsx yazımı, formül enjeksiyonu koruması
 │   └── ui/                     # Tkinter ekranları (giriş, öğretmen paneli, portal,
 │                               # notlar, devamsızlık, raporlar, mesajlar)
-├── tests/                      # 376 pytest testi (GUI, güvenlik, performans dahil)
+├── tests/                      # 377 pytest testi (GUI, güvenlik, performans dahil)
 ├── tools/                      # benchmark.py, doküman/diyagram/ekran görüntüsü betikleri
 ├── docs/
 │   ├── src/                    # Doküman kaynakları (Markdown + Project_Definition.txt)
@@ -258,9 +259,9 @@ python -m pylint app main.py
 
 | Metrik | Sonuç |
 | --- | --- |
-| pytest | **376 geçti, 1 atlandı** (376 test) |
+| pytest | **377 geçti, 1 atlandı** (377 test) |
 | Kapsam (iş katmanı, `app/ui` hariç) | **%100** (CI eşiği %98) |
-| Arayüz kapsamı (GUI testleri) | **%79** |
+| Arayüz kapsamı (GUI testleri) | **%81** |
 | flake8 | **0 uyarı** (satır ≤ 100, karmaşıklık ≤ 12) |
 | pylint | **10.00 / 10** |
 | bandit / pip-audit | **0 bulgu / bilinen açık yok** |
@@ -279,7 +280,7 @@ Beş teslim dokümanı `docs/deliverables/` altındadır:
 | [`Coding_Standards.pdf`](docs/deliverables/Coding_Standards.pdf) | Kodlama ve kalite standartları | 13 |
 | [`Requirement_Spec_Doc.pdf`](docs/deliverables/Requirement_Spec_Doc.pdf) | 86 işlevsel + 24 işlevsel olmayan gereksinim, arayüz görüntüleri | 27 |
 | [`Design_Doc.pdf`](docs/deliverables/Design_Doc.pdf) | Mimari, servisler, şema sürümleri, güvenlik/performans, 15 tasarım kararı | 32 |
-| [`Test_Results_Doc.pdf`](docs/deliverables/Test_Results_Doc.pdf) | 376 test, kapsam, CI, hata günlüğü | 20 |
+| [`Test_Results_Doc.pdf`](docs/deliverables/Test_Results_Doc.pdf) | 377 test, kapsam, CI, hata günlüğü | 21 |
 
 PDF'ler Markdown kaynaklarından üretilir. Yeniden üretmek için (Edge veya Chrome gerekir):
 

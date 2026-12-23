@@ -120,7 +120,7 @@ def test_teacher_login_and_every_page_opens(window):
 
 
 def test_students_form_add_validation_and_search(window):
-    _login(window, "ogretmen1")
+    _login(window, "ogrenciisleri")
     window.show_page("students")
     tab = window.students_tab
     tab.vars["student_no"].set("")
@@ -351,6 +351,42 @@ def test_registrar_enrolls_and_unenrolls_students(window, monkeypatch):
     assert errors and "notları var" in str(errors[0])
     tab.search_var.set("zzzz-yok")
     assert not tab.others_tree.get_children() and not tab.enrolled_tree.get_children()
+
+
+def test_teacher_sees_only_own_students_and_cannot_add(window, monkeypatch):
+    from tkinter import messagebox  # pylint: disable=import-outside-toplevel
+
+    errors = []
+    monkeypatch.setattr(messagebox, "showerror", lambda *a, **k: errors.append(a))
+    tab, service = window.students_tab, window.student_service
+    outsider = service.add("2099002", "Kayıtsız", "Öğrenci")
+    _login(window, "ogretmen1")
+    window.show_page("students")
+    own = window.grade_service.students_of_teacher(window.current_user.id)
+    assert {int(iid) for iid in tab.tree.get_children()} == {s.id for s in own}
+    assert not tab.tree.exists(str(outsider.id))
+    assert tab.add_button.winfo_manager() == ""
+    for key, value in (("student_no", "2099003"), ("first_name", "Yeni"), ("last_name", "Kişi")):
+        tab.vars[key].set(value)
+    tab._on_add()  # pylint: disable=protected-access
+    assert errors and not service.list("2099003")
+    # Kendi öğrencisinin bilgisini Enter ile güncelleyebilir.
+    tab.tree.selection_set(str(own[0].id))
+    tab._on_select()  # pylint: disable=protected-access
+    tab.vars["email"].set("yeni@ogrenci.okul.edu.tr")
+    tab._on_enter()  # pylint: disable=protected-access
+    assert service.get(own[0].id).email == "yeni@ogrenci.okul.edu.tr"
+    # Öğrenci derse kaydedilince öğretmenin listesinde görünür.
+    course = window.course_service.for_teacher(window.current_user.id)[0]
+    window.enrollment_service.enroll(outsider.id, course.id)
+    tab.refresh()
+    assert tab.tree.exists(str(outsider.id))
+    window.logout()
+
+    _login(window, "ogrenciisleri")
+    window.show_page("students")
+    assert len(tab.tree.get_children()) == len(service.list())
+    assert tab.add_button.winfo_manager() == "pack"
 
 
 def test_only_registrar_can_delete_students(window, monkeypatch):

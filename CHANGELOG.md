@@ -12,7 +12,8 @@ sürüm numaraları [Semantic Versioning](https://semver.org/lang/tr/) kurallar�
   öğrenciyi derse kaydetme / kayıttan çıkarma (çoklu seçim) ve raporlar. Not ve yoklama
   girişi öğretmende kalır. Şema sürüm 5 (`users.role` artık `registrar` de alır,
   `departments` tablosu). Demo hesabı: `ogrenciisleri` / `1234`.
-- **Öğretmen yetkileri daraltıldı:** öğretmen öğrenci silemez; Dersler, Notlar, Devamsızlık,
+- **Öğretmen yetkileri daraltıldı:** öğretmen öğrenci ekleyemez ve silemez; Öğrenciler
+  ekranında yalnızca derslerini alan öğrencileri görür. Dersler, Notlar, Devamsızlık,
   Not Dökümü, Raporlar ve Mesajlar'da yalnızca kendi derslerini görür. Öğretmenin aldığı
   raporlarda GNO yalnızca kendi derslerinden hesaplanır ve çıktıya "Kapsam" satırı yazılır.
   Sorumlusu atanmamış dersi yalnızca Öğrenci İşleri görür ve atar.
@@ -39,7 +40,7 @@ sürüm numaraları [Semantic Versioning](https://semver.org/lang/tr/) kurallar�
 ### Değişti
 - CI: Ubuntu + Windows × Python 3.11 / 3.12 / 3.13 matrisi, iş katmanı kapsam eşiği
   %98, ayrı kalite işi (flake8, pylint, bandit, pip-audit).
-- İş katmanı kapsamı %96'dan **%100**'e çıktı; test sayısı 222'den **376**'ya.
+- İş katmanı kapsamı %96'dan **%100**'e çıktı; test sayısı 222'den **377**'ye.
 - Ana README Türkçe oldu; Arapça sürüm `README.ar.md`.
 - Teslim dokümanları (SRS, Tasarım, Test, Kodlama Standartları) sürüm 2.1'e göre
   güncellendi (#10).

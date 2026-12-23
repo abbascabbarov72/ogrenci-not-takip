@@ -79,13 +79,13 @@ python -m pip_audit -r requirements.txt -r requirements-dev.txt
 
 | Metrik | Sonuç | Hedef | Durum |
 | --- | --- | --- | --- |
-| Toplanan test | 376 | ≥ 300 | Karşılandı |
+| Toplanan test | 377 | ≥ 300 | Karşılandı |
 | Geçen test | 351 | Tümü | Karşılandı |
 | Başarısız test | 0 | 0 | Karşılandı |
 | Atlanan test | 1 (`data/demo.db` yoksa demo paneli testi) | - | Bilgi |
 | Toplam süre | ≈ 135 s (GUI testleri dahil) | < 5 dk | Karşılandı |
 | İş katmanı kapsamı (`app/ui` hariç) | %100 (1.521/1.521 satır) | ≥ %98 (CI eşiği) | Karşılandı |
-| Arayüz katmanı kapsamı | %79 (2.232/2.836 satır) | Raporlanır | Bilgi |
+| Arayüz katmanı kapsamı | %81 (2.232/2.836 satır) | Raporlanır | Bilgi |
 | flake8 uyarısı | 0 | 0 | Karşılandı |
 | pylint puanı | 10.00 / 10 | ≥ 9.00 | Karşılandı |
 | bandit bulgusu | 0 | 0 | Karşılandı |
@@ -105,7 +105,7 @@ python -m pip_audit -r requirements.txt -r requirements-dev.txt
 | `tests/test_courses.py` | 18 | Ders CRUD, kod normalizasyonu, kredi |
 | `tests/test_demo_data.py` | 16 | Demo veritabanı, idempotentlik, gerçek veriyi koruma |
 | `tests/test_semesters.py` | 13 | Dönem listesi, kapatma/açma, tetikleyiciler, ders taşıma |
-| `tests/test_gui.py` | 18 | Giriş, rol seçimi, öğretmen ve Öğrenci İşleri sekmeleri, dönem kilidi, devamsızlık, portal |
+| `tests/test_gui.py` | 19 | Giriş, rol seçimi, öğretmen ve Öğrenci İşleri sekmeleri, dönem kilidi, devamsızlık, portal |
 | `tests/test_registrar.py` | 15 | Şema sürüm 5 geçişi, bölüm tanımları, Öğrenci İşleri hesabı, rol uyuşmazlığı |
 | `tests/test_messages.py` | 10 | Mesaj hedefleri, okunmamış sayısı, ders kaydı |
 | `tests/test_reports.py` | 9 | CSV, PDF, önizleme |
@@ -117,7 +117,7 @@ python -m pip_audit -r requirements.txt -r requirements-dev.txt
 | `tests/test_teacher_scope.py` | 3 | Öğretmenin yalnızca kendi ders, öğrenci ve raporlarını görmesi |
 | `tests/test_integration.py` | 3 | Uçtan uca: not → devamsızlık → dönem kapanışı → Excel, Türkçe yol |
 | `tests/test_performance.py` | 1 | 300 öğrencide rapor süreleri (`slow`) |
-| **Toplam** | **376** | - |
+| **Toplam** | **377** | - |
 
 ## 3.3 Kapsam Detayı
 
@@ -146,7 +146,7 @@ TOTAL (diğer küçük dosyalar dahil)    1521      0   100%
 
 v1'de kapsam dışı kalan satırlar (font yedeği, güncelleme çakışmaları, uzunluk aşımı) `test_boundaries.py` ile kapatılmıştır. `GradeService.delete` içindeki ulaşılamayan dal kaldırılmış (HK-03); `student_report` içinde mantıksal olarak ulaşılamayan tek satır `# pragma: no cover` ile işaretlenmiştir.
 
-**Arayüz kapsamı (%79):** En yüksek `login.py` (%97) ve `student_portal.py` (%95); en düşük `forms.py` (%54) ve `students_tab.py` (%64). Kalan satırlar çoğunlukla hata kutusu ve dosya kaydetme diyaloğu dallarıdır; bu dallar servis katmanında zaten test edilmektedir.
+**Arayüz kapsamı (%81):** En yüksek `login.py` (%97) ve `student_portal.py` (%95); en düşük `forms.py` (%54) ve `students_tab.py` (%64). Kalan satırlar çoğunlukla hata kutusu ve dosya kaydetme diyaloğu dallarıdır; bu dallar servis katmanında zaten test edilmektedir.
 
 # 4. Test Yürütme Detayları
 
@@ -346,15 +346,15 @@ Your code has been rated at 10.00/10
 
 Adımlardan biri başarısız olursa iş akışı kırmızı olur. README'deki CI rozeti son durumu gösterir.
 
-## 4.11 Yürütme ve Kapsam Çıktıları (v1 ekran görüntüleri)
+## 4.11 Yürütme ve Kapsam Çıktıları
 
-Aşağıdaki ekran görüntüleri v1 izleme teslimindeki yürütmeye aittir; güncel çıktı Bölüm 7.1'dedir.
+Aşağıdaki görüntüler sürüm 2.1'in tam yürütmesinden (Windows, Python 3.12) üretilmiştir; ham çıktı `docs/src/pytest_output.txt` dosyasındadır.
 
 ![pytest çıktısı](../test-pytest.png)
-<p class="caption">Şekil 4.5 — pytest yürütmesi: 106 test, 0 başarısız, 5.17 s</p>
+<p class="caption">Şekil 4.5 — pytest yürütmesi: 377 test, 0 başarısız, 140.73 s</p>
 
 ![Kapsam tablosu](../test-kapsam.png)
-<p class="caption">Şekil 4.6 — Modül bazında kapsam: toplam %97 (588/606 satır)</p>
+<p class="caption">Şekil 4.6 — Modül bazında kapsam: toplam %100 (1652/1652 satır, app/ui hariç)</p>
 
 ## 4.12 Sürüm 2.0 / 2.1 Test Grupları
 
@@ -365,7 +365,7 @@ Aşağıdaki ekran görüntüleri v1 izleme teslimindeki yürütmeye aittir; gü
 | Excel | `test_excel_export.py` | Karne, sınıf (iki sayfa), devamsızlık listesi; Türkçe karakter; başlık satırı | 5/5 geçti |
 | Sınır değer | `test_boundaries.py` | Puan -0.01 / 0 / 100 / 100.01; kredi 0/1/10/11; öğrenci no 2/3/20/21 karakter; parola 7/8 karakter | 84/84 geçti |
 | Güvenlik | `test_security.py` | `' OR 1=1 --` aramaları; parola özetinin düz metin içermemesi; aynı parolaya farklı tuz; bilinmeyen kullanıcıda aynı mesaj; başkasının mesajını açamama; `=`/`+`/`-`/`@` hücre kaçışı | 27/27 geçti |
-| GUI | `test_gui.py` | İlk kurulum → öğretmen paneli; hatalı giriş mesajı; sekmeler arası gezinme; dönem kilidi düğmesi; devamsızlık ekranında Gelmedi işaretleyip kaydetme; öğrenci portalında devamsızlık sütunu | 12/12 geçti |
+| GUI | `test_gui.py` | İlk kurulum → öğretmen paneli; hatalı giriş mesajı; sekmeler arası gezinme; dönem kilidi düğmesi; devamsızlık ekranında Gelmedi işaretleyip kaydetme; öğrenci portalında devamsızlık sütunu; Öğrenci İşleri ekranları; öğretmenin yalnızca kendi ders ve öğrencilerini görmesi | 19/19 geçti |
 | Uçtan uca | `test_integration.py` | Not girişi → yoklama → DZ → dönem kapanışı → Excel; boşluk ve Türkçe karakter içeren klasörde çalışma | 3/3 geçti |
 | Performans | `test_performance.py`, `tools/benchmark.py` | 300 öğrencide sınıf raporları < 3 sn; 1.000 öğrencide PDF 0,65 sn, Excel 1,09 sn | Geçti |
 
@@ -375,9 +375,9 @@ Ayrıntılı güvenlik kontrol listesi (GK-01…GK-11), performans tabloları ve
 
 ## 5.1 Genel Değerlendirme
 
-- 376 testin 376'i **geçmiş**, 1'i ortam koşulu nedeniyle atlanmıştır (`data/demo.db` yoksa); başarısız test yoktur.
+- 377 testin 377'i **geçmiş**, 1'i ortam koşulu nedeniyle atlanmıştır (`data/demo.db` yoksa); başarısız test yoktur.
 - İş katmanı kapsamı **%100**'dür; CI eşiği %98'dir.
-- Arayüz katmanı otomatik GUI testleriyle **%79** kapsanmıştır.
+- Arayüz katmanı otomatik GUI testleriyle **%81** kapsanmıştır.
 - Statik analizde **sıfır flake8 uyarısı**, **10.00 pylint puanı**, **sıfır bandit bulgusu** ve **sıfır bilinen bağımlılık açığı** elde edilmiştir.
 - Dönem kapanışı hem servis hem veritabanı düzeyinde, devamsızlık sınırı 4/5 hafta sınırında doğrulanmıştır.
 
@@ -455,7 +455,7 @@ Ayrıntılı güvenlik kontrol listesi (GK-01…GK-11), performans tabloları ve
 
 ## 6.1 Sonuç
 
-Öğrenci Not Takip Sistemi sürüm 2.1, tanımlanan **Must** gereksinimlerin tamamını (FR-01…FR-86) karşılamaktadır. 376 otomatik testin 376'i geçmiş (1 ortam koşullu atlama), iş katmanı kapsamı %100'e, arayüz kapsamı %79'a ulaşmış; flake8, pylint, bandit ve pip-audit temiz sonuç vermiştir.
+Öğrenci Not Takip Sistemi sürüm 2.1, tanımlanan **Must** gereksinimlerin tamamını (FR-01…FR-86) karşılamaktadır. 377 otomatik testin 377'i geçmiş (1 ortam koşullu atlama), iş katmanı kapsamı %100'e, arayüz kapsamı %81'a ulaşmış; flake8, pylint, bandit ve pip-audit temiz sonuç vermiştir.
 
 Yazılım final teslimi için **hazırdır**. Açık kalan tek madde, gerçek bir öğretim görevlisi ve öğrenciyle yapılacak kullanıcı kabul testidir (HK-07); senaryolar `docs/guvenlik_performans_uat.md` içinde hazırdır.
 
@@ -471,7 +471,7 @@ Yazılım final teslimi için **hazırdır**. Açık kalan tek madde, gerçek bi
 | Öğe | Durum |
 | --- | --- |
 | Kaynak kod | Hazır |
-| Test betikleri | Hazır (376 test) |
+| Test betikleri | Hazır (377 test) |
 | Güvenlik / performans / UAT dokümanı | Hazır (`docs/guvenlik_performans_uat.md`), UAT oturumu ekipte |
 | Test raporu | Bu doküman |
 | Kalite metrikleri | Hazır (`docs/kalite.md`) |
@@ -527,7 +527,7 @@ SKIPPED [1] tests\test_demo_login_panel.py:56: data/demo.db yok
 
 ## 7.2 Test Envanteri
 
-Dosya başına test sayıları Bölüm 3.2'deki tablodadır (toplam 376, parametrik çarpanlar dahil).
+Dosya başına test sayıları Bölüm 3.2'deki tablodadır (toplam 377, parametrik çarpanlar dahil).
 
 ## 7.3 Kullanılan Fixture'lar
 

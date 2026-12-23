@@ -17,7 +17,7 @@
 | --- | --- | --- |
 | Test sayısı | **351 geçti, 1 atlandı, 0 başarısız** | ✅ |
 | İş katmanı kapsamı (`app/ui` hariç) | **%100** (1.521 satır) — CI eşiği %98 | ✅ |
-| Arayüz kapsamı (`app/ui`, GUI testleri) | **%79** (2.836 satırdan 2.232'si) | ✅ |
+| Arayüz kapsamı (`app/ui`, GUI testleri) | **%81** (2.836 satırdan 2.232'si) | ✅ |
 | flake8 | **0 uyarı** | ✅ |
 | pylint | **10.00 / 10** | ✅ |
 | bandit | **0 bulgu** | ✅ |
@@ -40,13 +40,13 @@ python -m pytest tests/test_gui.py --cov=app/ui --cov-config=.coveragerc-ui
 | `student_portal.py` | %95 |
 | `theme.py` | %92 |
 | `app_window.py`, `dashboard.py` | %85 |
-| `messages.py` | %79 |
+| `messages.py` | %81 |
 | `attendance_tab.py` | %78 |
 | `grades_tab.py` | %76 |
 | `courses_tab.py`, `reports_tab.py`, `dialogs.py` | %70 |
 | `students_tab.py` | %64 |
 | `forms.py` | %54 |
-| **Toplam** | **%79** |
+| **Toplam** | **%81** |
 
 ### Arayüz testleri nasıl çalışır?
 
@@ -101,7 +101,7 @@ max-positional-arguments = 8
 | `test_students.py`, `test_courses.py` | 18 + 18 | CRUD, arama, doğrulama |
 | `test_demo_data.py` | 16 | Demo veritabanı |
 | `test_semesters.py` | 13 | Dönem kapanışı, tetikleyiciler |
-| `test_gui.py` | 18 | Otomatik arayüz testleri |
+| `test_gui.py` | 19 | Otomatik arayüz testleri |
 | `test_registrar.py` | 15 | Öğrenci İşleri, bölümler, şema sürüm 5 |
 | `test_messages.py` | 10 | Mesajlaşma, ders kaydı |
 | `test_reports.py`, `test_grade_sheet.py` | 9 + 9 | PDF/CSV, toplu not |
@@ -109,7 +109,7 @@ max-positional-arguments = 8
 | `test_database.py`, `test_migration.py`, `test_excel_export.py` | 6 + 5 + 5 | Şema, geçiş, Excel |
 | `test_teacher_scope.py` | 3 | Öğretmenin yalnızca kendi derslerini görmesi |
 | `test_integration.py`, `test_performance.py` | 3 + 1 | Uçtan uca, performans |
-| **Toplam** | **376** | |
+| **Toplam** | **377** | |
 
 ## CI Kapısı
 

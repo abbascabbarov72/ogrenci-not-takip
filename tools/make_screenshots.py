@@ -310,7 +310,7 @@ def capture_coverage() -> Path:
         "",
         *lines[start:],
         "",
-        "Kapsam: %97 (588/606 satır, app/ui hariç)",
+        "Kapsam app/ui hariç iş katmanı içindir.",
     ]
     return _terminal(body, "coverage - ONTS", "test-kapsam.png")
 

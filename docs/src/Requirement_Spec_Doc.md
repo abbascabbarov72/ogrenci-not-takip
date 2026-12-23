@@ -127,7 +127,7 @@ Dokümanın izleyen bölümleri şu yapıdadır:
 
 | ID | Gereksinim | Öncelik | Kabul kriteri | Test |
 | --- | --- | --- | --- | --- |
-| FR-01 | Kullanıcı yeni öğrenci ekleyebilmelidir. | Must | Zorunlu alanlar doluysa kayıt oluşur ve listede görünür. | TC-STU-01 |
+| FR-01 | Öğrenci İşleri yeni öğrenci ekleyebilmelidir. | Must | Zorunlu alanlar doluysa kayıt oluşur ve listede görünür. | TC-STU-01 |
 | FR-02 | Sistem öğrencileri numaraya göre sıralı listelemelidir. | Must | Liste öğrenci numarasına göre artan sırada gelir. | TC-STU-11 |
 | FR-03 | Kullanıcı numara, ad, soyad, bölüm veya e-posta ile arama yapabilmelidir. | Must | Yazılan metin her alanda `LIKE` ile aranır; sonuç anında güncellenir. | TC-STU-11 |
 | FR-04 | Kullanıcı seçili öğrenciyi güncelleyebilmelidir. | Must | Değişiklikler kaydedilir, liste ve form tutarlı kalır. | TC-STU-07 |
@@ -293,8 +293,8 @@ Dokümanın izleyen bölümleri şu yapıdadır:
 | FR-82 | Girişte hesap türü seçilmeli; hesap başka türdeyse giriş reddedilmelidir. | Must | Doğru tür mesajda belirtilir; bu bilgi yalnızca şifre doğruysa verilir. | `test_registrar.py`, `test_gui.py` |
 | FR-83 | Giriş ekranı Caps Lock açıkken uyarı göstermelidir. | Could | Şifre alanı altında "Caps Lock açık". | manuel |
 | FR-84 | Öğrenci İşleri öğrenciyi derse kaydedebilmeli ve kayıttan çıkarabilmelidir. | Must | Birden fazla öğrenci birlikte işlenir; notu olan öğrenci çıkarılamaz ve neden bildirilir. | `test_gui.py` |
-| FR-85 | Öğretmen öğrenci silememelidir. | Must | "Sil" düğmesi öğretmende görünmez; işlem yalnızca Öğrenci İşleri'nde çalışır. | `test_gui.py` |
-| FR-86 | Öğretmen yalnızca sorumlusu olduğu dersleri, bu derslerin öğrencilerini ve sonuçlarını görmelidir. | Must | Ders listeleri, istatistikler ve raporlar başka öğretmenin dersini içermez; raporda kapsam belirtilir. | `test_teacher_scope.py`, `test_gui.py` |
+| FR-85 | Öğretmen öğrenci ekleyememeli ve silememelidir. | Must | "Ekle" ve "Sil" düğmeleri öğretmende görünmez; işlemler yalnızca Öğrenci İşleri'nde çalışır. | `test_gui.py` |
+| FR-86 | Öğretmen yalnızca sorumlusu olduğu dersleri, bu derslerin öğrencilerini ve sonuçlarını görmelidir. | Must | Öğrenci ve ders listeleri, istatistikler ve raporlar başka öğretmenin ders ve öğrencilerini içermez; raporda kapsam belirtilir. | `test_teacher_scope.py`, `test_gui.py` |
 
 # 4. İşlevsel Olmayan Gereksinimler
 
@@ -469,7 +469,7 @@ Sürüm 5 ile `users.role` alanı `teacher`, `student` ve `registrar` değerleri
 ## 6.2 Ana Kullanıcı Akışı
 
 1. Uygulama açılır; veritabanı yoksa otomatik oluşturulur.
-2. **Öğrenciler** sekmesinde öğrenci eklenir veya demo veri yüklenir.
+2. Öğrenci İşleri **Öğrenciler** sekmesinde öğrenci ekler veya demo veri yüklenir.
 3. **Dersler** sekmesinde ders tanımlanır.
 4. **Notlar** sekmesinde öğrenci ve ders seçilir; sınav türü, puan, ağırlık ve tarih girilir.
 5. Not eklendiğinde liste ve "Öğrenci Özeti" (GNO, kalan ders, durum) güncellenir.
@@ -481,7 +481,8 @@ Sürüm 5 ile `users.role` alanı `teacher`, `student` ve `registrar` değerleri
 
 | Aktör | Kullanım durumu | Tetikleyici |
 | --- | --- | --- |
-| Öğretim görevlisi | Öğrenci kaydı yönet | Öğrenciler sekmesi |
+| Öğrenci İşleri | Öğrenci kaydı yönet (ekle / güncelle / sil) | Öğrenciler sekmesi |
+| Öğretim görevlisi | Kendi öğrencilerini görüntüle / güncelle | Öğrenciler sekmesi |
 | Öğretim görevlisi | Ders kaydı yönet | Dersler sekmesi |
 | Öğretim görevlisi | Not gir / güncelle / sil | Notlar sekmesi |
 | Öğretim görevlisi | Karne ve GNO görüntüle | Notlar / Raporlar |

@@ -47,7 +47,7 @@ bir araya getirir. Veri yerel SQLite dosyasında tutulur; internet veya sunucu g
 | Dönem kapanışı (v2.1) | `SemesterService`, `GradesTab` | Dönem filtresi, not kilidi |
 | Devamsızlık (v2.1) | `AttendanceService`, `AttendanceTab` | Haftalık yoklama, DZ işaretleme |
 | Veri yönetimi | `Database`, `demo_data.py` | Şema, sürüm geçişi, transaction, yedek, demo |
-| Kalite | `tests/`, CI | 376 test, %100 iş katmanı kapsamı, statik analiz, güvenlik taraması |
+| Kalite | `tests/`, CI | 377 test, %100 iş katmanı kapsamı, statik analiz, güvenlik taraması |
 
 ## 2.3 Bağlam Diyagramı
 
@@ -591,7 +591,8 @@ eşyalarından; öğrenci gezinmesi sol kenar çubuğundaki altı ekrandan oluş
 <p class="caption">Şekil 6.4 — Öğrenciler ekranı: form, eylemler, arama ve liste</p>
 
 - Üstte `LabelFrame` içinde 5 alanlı form.
-- Form altında Ekle / Güncelle / Sil / Formu Temizle.
+- Form altında Güncelle / Formu Temizle; Ekle ve Sil yalnızca Öğrenci İşleri'nde görünür.
+- Öğretmende liste, derslerini alan öğrencilerle sınırlıdır.
 - Altta arama kutusu, sayaç ve `Treeview`.
 - Satır seçimi formu doldurur; seçim kaybolursa form temizlenir.
 

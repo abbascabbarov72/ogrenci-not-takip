@@ -259,12 +259,12 @@ python -m pylint app main.py
 
 | Metrik | Sonuç |
 | --- | --- |
-| pytest | **377 geçti, 1 atlandı** (377 test) |
+| pytest | **377 geçti** |
 | Kapsam (iş katmanı, `app/ui` hariç) | **%100** (CI eşiği %98) |
 | Arayüz kapsamı (GUI testleri) | **%81** |
 | flake8 | **0 uyarı** (satır ≤ 100, karmaşıklık ≤ 12) |
 | pylint | **10.00 / 10** |
-| bandit / pip-audit | **0 bulgu / bilinen açık yok** |
+| bandit / pip-audit | **0 bulgu** / 1 açık: Pillow CVE-2026-137940 (düzeltilmiş sürüm bekleniyor) |
 | Performans | 1.000 öğrencide sınıf PDF 0,65 sn, Excel 1,09 sn |
 
 Ayrıntılar: [docs/kalite.md](docs/kalite.md) ve

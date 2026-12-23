@@ -15,13 +15,13 @@
 
 | Metrik | Sonuç | Durum |
 | --- | --- | --- |
-| Test sayısı | **351 geçti, 1 atlandı, 0 başarısız** | ✅ |
-| İş katmanı kapsamı (`app/ui` hariç) | **%100** (1.521 satır) — CI eşiği %98 | ✅ |
-| Arayüz kapsamı (`app/ui`, GUI testleri) | **%81** (2.836 satırdan 2.232'si) | ✅ |
+| Test sayısı | **377 geçti, 0 başarısız** | ✅ |
+| İş katmanı kapsamı (`app/ui` hariç) | **%100** (1.652 satır) — CI eşiği %98 | ✅ |
+| Arayüz kapsamı (`app/ui`, GUI testleri) | **%81** (3.222 satırdan 2.610'u) | ✅ |
 | flake8 | **0 uyarı** | ✅ |
 | pylint | **10.00 / 10** | ✅ |
 | bandit | **0 bulgu** | ✅ |
-| pip-audit | **Bilinen açık yok** | ✅ |
+| pip-audit | 1 yeni bildirim: Pillow CVE-2026-137940 (22.12.2026, orta; düzeltilmiş sürüm henüz yok); uygulama kodu Pillow'u doğrudan kullanmaz | ⚠️ |
 | Maksimum satır uzunluğu / karmaşıklık | 100 karakter / 12 | ✅ |
 
 ## Kapsam Detayı
@@ -36,16 +36,17 @@ python -m pytest tests/test_gui.py --cov=app/ui --cov-config=.coveragerc-ui
 
 | Arayüz dosyası | Kapsam |
 | --- | --- |
-| `login.py` | %97 |
-| `student_portal.py` | %95 |
+| `login.py`, `student_portal.py` | %95 |
+| `enrollments_tab.py` | %93 |
 | `theme.py` | %92 |
-| `app_window.py`, `dashboard.py` | %85 |
-| `messages.py` | %81 |
-| `attendance_tab.py` | %78 |
+| `app_window.py`, `common.py` | %86 |
+| `dashboard.py`, `students_tab.py` | %85 |
+| `messages.py` | %79 |
+| `attendance_tab.py`, `departments_tab.py` | %78 |
 | `grades_tab.py` | %76 |
-| `courses_tab.py`, `reports_tab.py`, `dialogs.py` | %70 |
-| `students_tab.py` | %64 |
-| `forms.py` | %54 |
+| `courses_tab.py`, `reports_tab.py` | %71 |
+| `dialogs.py` | %68 |
+| `forms.py` | %55 |
 | **Toplam** | **%81** |
 
 ### Arayüz testleri nasıl çalışır?

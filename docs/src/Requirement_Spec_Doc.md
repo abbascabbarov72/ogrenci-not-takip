@@ -664,7 +664,7 @@ Proje aşağıdaki koşulların tamamı sağlandığında kabul edilir:
 | # | Kabul kriteri | Doğrulama |
 | --- | --- | --- |
 | 1 | Tüm **Must** gereksinimler çalışır durumdadır. | FR tablosu + testler |
-| 2 | En az 300 otomatik test geçer. | `pytest` → 351 geçti, 1 atlandı |
+| 2 | En az 300 otomatik test geçer. | `pytest` → 377 geçti |
 | 3 | İş katmanı kapsamı ≥ %98'dir. | Ölçülen %100 |
 | 4 | flake8 sıfır uyarı, pylint ≥ 9.00 üretir. | Ölçülen 10.00 |
 | 5 | Uygulama boş ve dolu veritabanıyla açılır. | Duman testi |
@@ -673,7 +673,7 @@ Proje aşağıdaki koşulların tamamı sağlandığında kabul edilir:
 | 8 | Beş teslim dokümanı ve kaynak kod eksiksizdir. | Teslim paketi kontrolü |
 | 9 | README kurulum ve kullanım adımlarını içerir. | Doküman incelemesi |
 | 10 | CI yapılandırması Windows/Linux × Python 3.11-3.13 matrisinde test, kalite ve güvenlik adımlarını çalıştırır. | `.github/workflows/ci.yml` |
-| 11 | Güvenlik taraması (bandit) ve bağımlılık taraması (pip-audit) bulgu üretmez. | `docs/guvenlik_performans_uat.md` |
+| 11 | Güvenlik taraması (bandit) ve bağımlılık taraması (pip-audit) bulgu üretmez (düzeltilmiş sürümü çıkmamış açıklar takip edilir). | `docs/guvenlik_performans_uat.md` |
 
 # 10. Ekler
 

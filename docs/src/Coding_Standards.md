@@ -381,7 +381,7 @@ def test_letter_grade_boundaries(score, expected):
 
 ## 11.4 Kapsam ve İsimlendirme
 
-- İş katmanı için satır kapsamı hedefi **≥ %98**'dir (CI eşiği); mevcut ölçüm **%100**'dür. Arayüz kapsamı ayrıca raporlanır (%79).
+- İş katmanı için satır kapsamı hedefi **≥ %98**'dir (CI eşiği); mevcut ölçüm **%100**'dür. Arayüz kapsamı ayrıca raporlanır (%81).
 - Arayüz (`app/ui`) otomatik kapsam dışıdır; ayrıca duman testiyle doğrulanır.
 - Test adları Türkçe davranışı İngilizce anahtar kelimelerle anlatır: `test_invalid_credit_rejected`, `test_course_delete_cascades_grades`.
 - Test verisi gerçekçi ama küçüktür; her test yalnızca ihtiyaç duyduğu kaydı oluşturur.
@@ -472,9 +472,9 @@ Her pull request aşağıdaki listeye göre incelenir. İşaretlenmeyen madde va
 
 | Metrik | Sonuç | Durum |
 | --- | --- | --- |
-| Test sayısı | 351 geçti, 1 atlandı, 0 başarısız | Uyumlu |
-| İş katmanı kapsamı (`app/ui` hariç) | %100 (1.521 satır) | Uyumlu |
-| bandit / pip-audit | 0 bulgu / açık yok | Uyumlu |
+| Test sayısı | 377 geçti, 0 başarısız | Uyumlu |
+| İş katmanı kapsamı (`app/ui` hariç) | %100 (1.652 satır) | Uyumlu |
+| bandit / pip-audit | 0 bulgu / 1 açık: Pillow CVE-2026-137940 (düzeltilmiş sürüm bekleniyor) | Takipte |
 | flake8 | 0 uyarı | Uyumlu |
 | pylint | 10.00 / 10 | Uyumlu |
 | Maksimum satır uzunluğu | 100 | Uyumlu |

@@ -84,12 +84,12 @@ python -m pip_audit -r requirements.txt -r requirements-dev.txt
 | Başarısız test | 0 | 0 | Karşılandı |
 | Atlanan test | 1 (`data/demo.db` yoksa demo paneli testi) | - | Bilgi |
 | Toplam süre | ≈ 135 s (GUI testleri dahil) | < 5 dk | Karşılandı |
-| İş katmanı kapsamı (`app/ui` hariç) | %100 (1.521/1.521 satır) | ≥ %98 (CI eşiği) | Karşılandı |
-| Arayüz katmanı kapsamı | %81 (2.232/2.836 satır) | Raporlanır | Bilgi |
+| İş katmanı kapsamı (`app/ui` hariç) | %100 (1.652/1.652 satır) | ≥ %98 (CI eşiği) | Karşılandı |
+| Arayüz katmanı kapsamı | %81 (2.610/3.222 satır) | Raporlanır | Bilgi |
 | flake8 uyarısı | 0 | 0 | Karşılandı |
 | pylint puanı | 10.00 / 10 | ≥ 9.00 | Karşılandı |
 | bandit bulgusu | 0 | 0 | Karşılandı |
-| pip-audit açığı | 0 | 0 | Karşılandı |
+| pip-audit açığı | 1 açık: Pillow CVE-2026-137940 (düzeltilmiş sürüm bekleniyor) | 0 | Takipte |
 
 ## 3.2 Test Dağılımı
 
@@ -146,7 +146,7 @@ TOTAL (diğer küçük dosyalar dahil)    1521      0   100%
 
 v1'de kapsam dışı kalan satırlar (font yedeği, güncelleme çakışmaları, uzunluk aşımı) `test_boundaries.py` ile kapatılmıştır. `GradeService.delete` içindeki ulaşılamayan dal kaldırılmış (HK-03); `student_report` içinde mantıksal olarak ulaşılamayan tek satır `# pragma: no cover` ile işaretlenmiştir.
 
-**Arayüz kapsamı (%81):** En yüksek `login.py` (%97) ve `student_portal.py` (%95); en düşük `forms.py` (%54) ve `students_tab.py` (%64). Kalan satırlar çoğunlukla hata kutusu ve dosya kaydetme diyaloğu dallarıdır; bu dallar servis katmanında zaten test edilmektedir.
+**Arayüz kapsamı (%81):** En yüksek `login.py` ve `student_portal.py` (%95); en düşük `forms.py` (%55) ve `dialogs.py` (%68). Kalan satırlar çoğunlukla hata kutusu ve dosya kaydetme diyaloğu dallarıdır; bu dallar servis katmanında zaten test edilmektedir.
 
 # 4. Test Yürütme Detayları
 
@@ -375,7 +375,7 @@ Ayrıntılı güvenlik kontrol listesi (GK-01…GK-11), performans tabloları ve
 
 ## 5.1 Genel Değerlendirme
 
-- 377 testin 377'i **geçmiş**, 1'i ortam koşulu nedeniyle atlanmıştır (`data/demo.db` yoksa); başarısız test yoktur.
+- 377 testin tamamı **geçmiştir** (`data/demo.db` yoksa bir test ortam koşulu nedeniyle atlanır); başarısız test yoktur.
 - İş katmanı kapsamı **%100**'dür; CI eşiği %98'dir.
 - Arayüz katmanı otomatik GUI testleriyle **%81** kapsanmıştır.
 - Statik analizde **sıfır flake8 uyarısı**, **10.00 pylint puanı**, **sıfır bandit bulgusu** ve **sıfır bilinen bağımlılık açığı** elde edilmiştir.
@@ -455,7 +455,7 @@ Ayrıntılı güvenlik kontrol listesi (GK-01…GK-11), performans tabloları ve
 
 ## 6.1 Sonuç
 
-Öğrenci Not Takip Sistemi sürüm 2.1, tanımlanan **Must** gereksinimlerin tamamını (FR-01…FR-86) karşılamaktadır. 377 otomatik testin 377'i geçmiş (1 ortam koşullu atlama), iş katmanı kapsamı %100'e, arayüz kapsamı %81'a ulaşmış; flake8, pylint, bandit ve pip-audit temiz sonuç vermiştir.
+Öğrenci Not Takip Sistemi sürüm 2.1, tanımlanan **Must** gereksinimlerin tamamını (FR-01…FR-86) karşılamaktadır. 377 otomatik testin tamamı geçmiş, iş katmanı kapsamı %100'e, arayüz kapsamı %81'e ulaşmış; flake8, pylint ve bandit temiz sonuç vermiştir. pip-audit: 1 yeni bildirim: Pillow CVE-2026-137940 (22.12.2026, orta; düzeltilmiş sürüm henüz yok).
 
 Yazılım final teslimi için **hazırdır**. Açık kalan tek madde, gerçek bir öğretim görevlisi ve öğrenciyle yapılacak kullanıcı kabul testidir (HK-07); senaryolar `docs/guvenlik_performans_uat.md` içinde hazırdır.
 

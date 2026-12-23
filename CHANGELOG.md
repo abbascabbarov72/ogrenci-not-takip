@@ -51,7 +51,8 @@ sürüm numaraları [Semantic Versioning](https://semver.org/lang/tr/) kurallar�
 
 ### Güvenlik
 - bandit bulguları giderildi: sabit SQL metinleri (B608), tam yolla süreç çağrısı (B607).
-- Bağımlılıklar `pip-audit` ile tarandı; bilinen açık yok.
+- Bağımlılıklar `pip-audit` ile tarandı; 22.12.2026'da yayımlanan Pillow
+  CVE-2026-137940 için düzeltilmiş sürüm bekleniyor.
 
 ## [2.0.0] - 2026-11-26
 

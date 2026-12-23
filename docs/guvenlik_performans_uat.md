@@ -21,7 +21,7 @@ hata kaydı yer alır.
 | GK-07 | Kapatılmış dönemin notları değiştirilemiyor (servis + tetikleyici) | `tests/test_semesters.py` | Geçti |
 | GK-08 | Gerçek hesaplarda parola politikası (8-128, harf+rakam, baş/son boşluk yok) | `tests/test_boundaries.py` | Geçti |
 | GK-09 | Statik güvenlik analizi | `bandit -r app main.py` | 0 açık bulgu (aşağıya bakın) |
-| GK-10 | Bağımlılık açıkları | `pip-audit -r requirements.txt -r requirements-dev.txt` | Bilinen açık yok |
+| GK-10 | Bağımlılık açıkları | `pip-audit -r requirements.txt -r requirements-dev.txt` | 1 açık: Pillow CVE-2026-137940 (düzeltilmiş sürüm bekleniyor) |
 | GK-11 | Veritabanı güncellemesinden önce otomatik yedek | `tests/test_migration.py`, `tests/test_semesters.py` | Geçti |
 
 ### bandit bulguları ve yapılanlar
@@ -37,7 +37,8 @@ hepsi incelendi:
 | B105 | `demo_data.DEMO_PASSWORD = "1234"` | Bilerek basit; yalnızca ayrı demo veritabanında | Gerekçeli `# nosec` |
 | B311 ×2 | `demo_data` `random.Random` | Tekrarlanabilir demo verisi, kriptografi değil | Gerekçeli `# nosec` |
 
-Son durum: `bandit` 0 bulgu, `pip-audit` "No known vulnerabilities found". İki tarama da
+Son durum: `bandit` 0 bulgu, `pip-audit` 1 bildirim (Pillow CVE-2026-137940: ImageMath'te
+çökme; uygulama kodu Pillow'u doğrudan kullanmaz, düzeltilmiş sürüm bekleniyor). İki tarama da
 CI'daki `quality` işinde her push'ta çalışır.
 
 ---

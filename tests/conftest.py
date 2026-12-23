@@ -1,5 +1,7 @@
 """Ortak pytest fixture'ları."""
 
+import time
+import tkinter
 from types import SimpleNamespace
 
 import pytest
@@ -9,6 +11,24 @@ from app.services.course_service import CourseService
 from app.services.grade_service import GradeService
 from app.services.report_service import ReportService
 from app.services.student_service import StudentService
+
+_TK_INIT = tkinter.Tk.__init__
+
+
+def _tk_init_with_retry(self, *args, **kwargs):
+    """Windows, art arda açılan pencerelerde Tcl'in init.tcl / tk.tcl dosyasını ara sıra
+    okuyamaz. Yalnızca bu hata yeniden denenir; diğer bütün hatalar olduğu gibi yükselir."""
+    for attempt in range(4):
+        try:
+            _TK_INIT(self, *args, **kwargs)
+            return
+        except tkinter.TclError as exc:
+            if attempt == 3 or "Can't find a usable" not in str(exc):
+                raise
+            time.sleep(0.5)
+
+
+tkinter.Tk.__init__ = _tk_init_with_retry
 
 
 @pytest.fixture()

@@ -138,7 +138,7 @@ def test_students_form_add_validation_and_search(window):
 
 
 def test_courses_form_adds_course(window):
-    _login(window, "ogretmen1")
+    _login(window, "ogrenciisleri")
     window.show_page("courses")
     tab = window.courses_tab
     for key, value in (("code", "QA401"), ("name", "Yazılım Kalitesi"), ("credit", "3"),
@@ -418,7 +418,14 @@ def test_only_registrar_can_delete_students(window, monkeypatch):
     assert student.id not in {s.id for s in service.list()}
 
 
-def test_teacher_sees_only_own_courses(window):
+def test_teacher_sees_only_own_courses_read_only(window, monkeypatch):
+    from tkinter import messagebox  # pylint: disable=import-outside-toplevel
+
+    errors = []
+    monkeypatch.setattr(messagebox, "askyesno", lambda *a, **k: True)
+    monkeypatch.setattr(messagebox, "showerror", lambda *a, **k: errors.append(a))
+    tab = window.courses_tab
+
     def codes(tab):
         return {tab.tree.item(iid, "values")[0] for iid in tab.tree.get_children()}
 
@@ -428,7 +435,16 @@ def test_teacher_sees_only_own_courses(window):
     assert own and own < everything
     window.show_page("courses")
     assert codes(window.courses_tab) == own
-    assert "disabled" in window.courses_tab.teacher_combo.state()
+    # Form öğretmende görünmez; işlemler doğrudan çağrılsa da reddedilir.
+    assert tab.form_card.winfo_manager() == ""
+    tab.tree.selection_set(tab.tree.get_children()[0])
+    tab._on_select()  # pylint: disable=protected-access
+    tab.vars["name"].set("Değişti")
+    for action in (tab._on_add, tab._on_update, tab._on_delete):  # pylint: disable=protected-access
+        action()
+    assert len(errors) == 3 and "Öğrenci İşleri" in str(errors[0])
+    assert {c.code for c in window.course_service.list()} == everything
+    assert not window.course_service.list("Değişti")
     window.show_page("reports")
     assert "Yalnızca" in window.reports_tab.preview.get("1.0", "end")
     window.logout()
@@ -436,4 +452,4 @@ def test_teacher_sees_only_own_courses(window):
     _login(window, "ogrenciisleri")
     window.show_page("courses")
     assert codes(window.courses_tab) == everything
-    assert "disabled" not in window.courses_tab.teacher_combo.state()
+    assert tab.form_card.winfo_manager() == "grid"

@@ -12,7 +12,8 @@ sürüm numaraları [Semantic Versioning](https://semver.org/lang/tr/) kurallar�
   öğrenciyi derse kaydetme / kayıttan çıkarma (çoklu seçim) ve raporlar. Not ve yoklama
   girişi öğretmende kalır. Şema sürüm 5 (`users.role` artık `registrar` de alır,
   `departments` tablosu). Demo hesabı: `ogrenciisleri` / `1234`.
-- **Öğretmen yetkileri daraltıldı:** öğretmen öğrenci ekleyemez ve silemez; Öğrenciler
+- **Öğretmen yetkileri daraltıldı:** öğretmen öğrenci ekleyemez / silemez, ders ekleyemez /
+  değiştiremez / silemez (Dersler ekranı salt listedir); Öğrenciler
   ekranında yalnızca derslerini alan öğrencileri görür. Dersler, Notlar, Devamsızlık,
   Not Dökümü, Raporlar ve Mesajlar'da yalnızca kendi derslerini görür. Öğretmenin aldığı
   raporlarda GNO yalnızca kendi derslerinden hesaplanır ve çıktıya "Kapsam" satırı yazılır.

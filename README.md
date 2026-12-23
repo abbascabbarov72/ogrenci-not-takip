@@ -23,7 +23,7 @@ olmak üzere iki rol görünümü sunar.
 - **Öğrenci İşleri (v2.1):** öğrenci ekleme/silme/düzenleme, bölüm tanımlama (Bölümler ekranı),
   ders tanımlama, öğrenciyi derse kaydetme (Ders Kayıtları ekranı) ve raporlar; not ve yoklama girişi öğretmende kalır.
 - **Öğretmen kapsamı:** öğretmen yalnızca sorumlusu olduğu dersleri, o derslerin öğrencilerini
-  ve raporlarını görür; öğrenci ekleyemez ve silemez (bunlar Öğrenci İşleri'nde).
+  ve raporlarını görür; öğrenci ekleyemez / silemez, ders tanımlayamaz (bunlar Öğrenci İşleri'nde).
 - **Öğrenci yönetimi:** ekleme ve silme (Öğrenci İşleri), güncelleme, numara/ad/bölüm/e-posta ile arama.
 - **Ders yönetimi:** ders kodu, ad, kredi, öğretim görevlisi ve dönem bilgisi.
 - **Not yönetimi:** Vize, Final, Ödev ve Proje notları; her sınav türü için varsayılan ağırlık.
@@ -123,7 +123,7 @@ Veritabanı ve çıktı klasörleri ilk çalıştırmada otomatik oluşturulur:
    giriş formunu doldurmadan ilgili panele geçer.
 1. **Öğrenci İşleri → Öğrenciler** ekranından öğrenci ekleyin (öğrenci numarası benzersizdir),
    **Ders Kayıtları** ekranından derse kaydedin.
-2. **Dersler** sekmesinden ders tanımlayın; kredi 1-10 arasında tam sayı olmalıdır.
+2. Yine Öğrenci İşleri'nde **Dersler** ekranından ders tanımlayıp sorumlu öğretmeni atayın; kredi 1-10 arasında tam sayı olmalıdır.
 3. **Notlar** sekmesinde öğrenci ve dersi seçip sınav türünü, puanı ve ağırlığı girin.
    Ağırlık boş bırakılırsa sınav türünün varsayılan ağırlığı kullanılır.
 4. Aynı öğrenci + ders + sınav türü için ikinci kez not girilemez; mevcut kaydı
@@ -279,7 +279,7 @@ Beş teslim dokümanı `docs/deliverables/` altındadır:
 | [`Project_Definition.txt`](docs/deliverables/Project_Definition.txt) | Proje tanımı, konu, amaç, araçlar | - |
 | [`Coding_Standards.pdf`](docs/deliverables/Coding_Standards.pdf) | Kodlama ve kalite standartları | 13 |
 | [`Requirement_Spec_Doc.pdf`](docs/deliverables/Requirement_Spec_Doc.pdf) | 86 işlevsel + 24 işlevsel olmayan gereksinim, arayüz görüntüleri | 27 |
-| [`Design_Doc.pdf`](docs/deliverables/Design_Doc.pdf) | Mimari, servisler, şema sürümleri, güvenlik/performans, 15 tasarım kararı | 32 |
+| [`Design_Doc.pdf`](docs/deliverables/Design_Doc.pdf) | Mimari, servisler, şema sürümleri, güvenlik/performans, 15 tasarım kararı | 33 |
 | [`Test_Results_Doc.pdf`](docs/deliverables/Test_Results_Doc.pdf) | 377 test, kapsam, CI, hata günlüğü | 21 |
 
 PDF'ler Markdown kaynaklarından üretilir. Yeniden üretmek için (Edge veya Chrome gerekir):

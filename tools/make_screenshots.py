@@ -74,7 +74,6 @@ def capture_tab(name: str, filename: str) -> Path | None:
     teacher_pages = {
         "ogretmen_ana": "home",
         "ogrenciler": "students",
-        "dersler": "courses",
         "notlar": "grades",
         "devamsizlik": "attendance",
         "not_dokumu": "report",
@@ -89,7 +88,8 @@ def capture_tab(name: str, filename: str) -> Path | None:
         "ogrenci_ofis": "office",
         "ogrenci_mesajlar": "messages",
     }
-    registrar_pages = {"isleri_bolumler": "departments", "isleri_kayitlar": "enrollments"}
+    registrar_pages = {"isleri_bolumler": "departments", "isleri_kayitlar": "enrollments",
+                       "dersler": "courses"}
     if name in registrar_pages:
         window.login(window.auth_service.registrars()[0])
         window.show_page(registrar_pages[name])

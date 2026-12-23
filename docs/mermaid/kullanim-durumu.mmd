@@ -1,21 +1,27 @@
 flowchart LR
+    isleri(("Öğrenci İşleri"))
     hoca(("Öğretim Görevlisi"))
+    ogr(("Öğrenci"))
 
     subgraph sistem["Öğrenci Not Takip Sistemi"]
-        uc1["Öğrenci kaydı yönet"]
-        uc2["Ders kaydı yönet"]
-        uc3["Not gir / güncelle / sil"]
-        uc4["Karne ve GNO görüntüle"]
-        uc5["PDF / CSV rapor al"]
-        uc6["Veritabanını yedekle"]
+        uc1["Öğrenci ekle / güncelle / sil"]
+        uc2["Bölüm ve ders tanımla"]
+        uc3["Öğrenciyi derse kaydet"]
+        uc4["PDF / CSV / Excel rapor al"]
+        uc5["Not gir / güncelle / sil"]
+        uc6["Yoklama al, dönemi kapat"]
+        uc7["Mesajlaş"]
+        uc8["Kendi notunu ve devamsızlığını gör"]
     end
 
-    hoca --> uc1
-    hoca --> uc2
-    hoca --> uc3
-    hoca --> uc4
+    isleri --> uc1
+    isleri --> uc2
+    isleri --> uc3
+    isleri --> uc4
+    hoca -->|"kendi dersleri"| uc3
+    hoca -->|"kendi dersleri"| uc4
     hoca --> uc5
     hoca --> uc6
-
-    uc3 -.->|"içerir"| uc4
-    uc4 -.->|"besler"| uc5
+    hoca --> uc7
+    ogr --> uc7
+    ogr --> uc8

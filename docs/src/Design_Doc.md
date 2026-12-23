@@ -599,10 +599,11 @@ eşyalarından; öğrenci gezinmesi sol kenar çubuğundaki altı ekrandan oluş
 ### Dersler
 
 ![Dersler sekmesi](../ekran-dersler.png)
-<p class="caption">Şekil 6.5 — Dersler ekranı: ders kodu, ad, kredi ve dönem yönetimi</p>
+<p class="caption">Şekil 6.5 — Dersler ekranı (Öğrenci İşleri): ders kodu, ad, kredi ve dönem yönetimi</p>
 
 - Form: Ders Kodu, Ders Adı, Kredi (Spinbox), Öğretim Görevlisi, Dönem (Combobox).
 - Liste: Kod, Ders Adı, Kredi, Öğretim Görevlisi, Dönem.
+- Öğretmende form gizlidir; yalnızca kendi derslerinin listesi görünür.
 - Kredi varsayılanı 3; kod büyük harfe çevrilir.
 
 ### Notlar
@@ -856,7 +857,7 @@ Güvenlik kontrol listesi, bandit bulguları ve yapılan düzeltmeler `docs/guve
 | FR-69 – FR-73 | `AttendanceService`, `AttendanceTab` | `test_attendance.py` |
 | FR-74 – FR-77 | `excel_export.py`, `ReportService` | `test_excel_export.py` |
 | FR-78 – FR-84 | `DepartmentService`, `AuthService`, `departments_tab.py`, `login.py` | `test_registrar.py`, `test_gui.py` |
-| FR-85 – FR-86 | `CourseService.for_teacher`, `GradeService.class_summary`, `ReportService`, `students_tab.py`, `app_window.py` | `test_teacher_scope.py`, `test_gui.py` |
+| FR-85 – FR-86 | `CourseService.for_teacher`, `GradeService.class_summary`, `ReportService`, `students_tab.py`, `courses_tab.py`, `app_window.py` | `test_teacher_scope.py`, `test_gui.py` |
 
 ## 12.3 Sözlük
 

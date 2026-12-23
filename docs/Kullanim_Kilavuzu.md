@@ -70,12 +70,12 @@ Tkinter Python ile birlikte gelir. Linux'ta gerekirse `sudo apt install python3-
    düzeltmek için listeden seçip **Güncelle**'ye basın.
 2. Öğrencinin portal hesabı için listeden seçip **Hesap Oluştur** (veya **Şifre Sıfırla**)
    düğmesini kullanın; kullanıcı adı öğrenci numarasıdır.
-3. **Dersler** sekmesinde ders kodu, ad, kredi (1-10) ve dönemi girin. Listede yalnızca
-   sorumlusu olduğunuz dersler görünür; eklediğiniz ders size atanır.
+3. **Dersler** sekmesinde yalnızca sorumlusu olduğunuz dersler listelenir. Dersleri
+   Öğrenci İşleri tanımlar ve size atar.
 4. Sistemde kayıtlı öğrencileri **Notlar** ekranındaki **Derse Ekle** ile dersinize kaydedin; not girilen öğrenci derse kendiliğinden kayıtlı sayılır.
 
-Öğrenci **ekleme** ve **silme** yetkisi yalnızca Öğrenci İşleri'ndedir. İlk kurulumda öğrenci
-eklemek için **Hesap → Öğrenci İşleri Hesabı Ekle...** ile bir hesap açın. Not Dökümü ve Raporlar da yalnızca
+Öğrenci **ekleme / silme** ve **ders tanımlama** yetkisi yalnızca Öğrenci İşleri'ndedir. İlk
+kurulumda bunlar için **Hesap → Öğrenci İşleri Hesabı Ekle...** ile bir hesap açın. Not Dökümü ve Raporlar da yalnızca
 sizin derslerinizi ve o derslerin öğrencilerini kapsar; GNO bu derslerden hesaplanır ve
 dosyada "Kapsam" satırıyla belirtilir. Tam karneyi Öğrenci İşleri verir.
 
@@ -164,7 +164,8 @@ Dosyalar varsayılan olarak `cikti/` klasörüne kaydedilir; **Çıktı Klasör�
   şifre sıfırlama. Bölüm listesi tanımlı bölümlerden gelir.
 - **Bölümler:** bölüm adı yazılıp **Ekle**. Listeden seçip ad değiştirilirse o bölümdeki
   öğrencilerin kaydı da güncellenir. Öğrencisi olan bölüm silinemez.
-- **Dersler:** ders tanımlama ve sorumlu öğretmen atama.
+- **Dersler:** ders ekleme, güncelleme, silme ve sorumlu öğretmen atama. Ders kodu, ad, kredi
+  (1-10) ve dönem girilir. Ders silinince notları da silinir.
 - **Ders Kayıtları:** üstten ders seçilir. Solda derse kayıtlı, sağda kayıtlı olmayan
   öğrenciler listelenir. Sağdan öğrenci seçip **Derse Kaydet**, soldan seçip **Kayıttan
   Çıkar**. Ctrl/Shift ile birden fazla öğrenci seçilebilir; çift tıklama da derse kaydeder.

@@ -1,4 +1,4 @@
-"""Ders kayıtları ekranı (form + liste)."""
+"""Ders kayıtları ekranı: Öğrenci İşleri'nde form + liste, öğretmende yalnızca liste."""
 
 import tkinter as tk
 from tkinter import messagebox, ttk
@@ -38,6 +38,7 @@ class CoursesTab(ttk.Frame):
         }
         self.search_var = tk.StringVar()
         self.count_var = tk.StringVar(value="0 ders")
+        self.hint_var = tk.StringVar()
         self._build()
         self.search_var.trace_add("write", lambda *_: self._reload())
 
@@ -48,6 +49,7 @@ class CoursesTab(ttk.Frame):
         page_header(self, "Dersler", self.count_var)
 
         card = grid_card(self, 1, 0, sticky="ew", pady=(0, 12))
+        self.form_card = card.master  # kenarlıklı dış çerçeve; öğretmende gizlenir
         card.columnconfigure(0, weight=1)
         title = ttk.Frame(card, style="Card.TFrame")
         title.grid(row=0, column=0, sticky="ew")
@@ -94,11 +96,25 @@ class CoursesTab(ttk.Frame):
         toolbar.grid(row=0, column=0, sticky="ew", pady=(0, 10))
         ttk.Label(toolbar, text="Ara:", style="Card.TLabel").pack(side="left")
         ttk.Entry(toolbar, textvariable=self.search_var, width=32).pack(side="left", padx=(8, 0))
-        ttk.Label(toolbar, text="İpucu: Ders silindiğinde o derse ait tüm notlar da silinir.",
-                  style="CardMuted.TLabel").pack(side="right")
+        ttk.Label(toolbar, textvariable=self.hint_var, style="CardMuted.TLabel").pack(
+            side="right")
         container, self.tree = make_tree(listing, self.COLUMNS, height=13)
         container.grid(row=1, column=0, sticky="nsew")
         self.tree.bind("<<TreeviewSelect>>", self._on_select)
+
+    # ----------------------------------------------------------------- yetki
+    def can_manage(self) -> bool:
+        """Ders ekleme, güncelleme ve silme yalnızca Öğrenci İşleri'nin yetkisindedir."""
+        user = self.app.current_user
+        return user is not None and user.is_registrar
+
+    def _apply_permissions(self) -> None:
+        if self.can_manage():
+            self.form_card.grid()
+            self.hint_var.set("İpucu: Ders silindiğinde o derse ait tüm notlar da silinir.")
+        else:
+            self.form_card.grid_remove()
+            self.hint_var.set("Sorumlu olduğunuz dersler. Ders tanımlamayı Öğrenci İşleri yapar.")
 
     # --------------------------------------------------------------- eylemler
     def _values(self) -> dict:
@@ -107,12 +123,18 @@ class CoursesTab(ttk.Frame):
         return values
 
     def _on_add(self) -> None:
+        if not self.can_manage():
+            show_error(self, AppError("Ders tanımlama yetkisi yalnızca Öğrenci İşleri'ndedir."))
+            return
         course = handle_errors(self.form, lambda: self.service.add(**self._values()))
         if course is not None:
             self._clear_form()
             self.app.notify_change(f"Ders eklendi: {course.label}")
 
     def _on_update(self) -> None:
+        if not self.can_manage():
+            show_error(self, AppError("Ders tanımlama yetkisi yalnızca Öğrenci İşleri'ndedir."))
+            return
         if self.selected_id is None:
             messagebox.showinfo("Seçim gerekli", "Önce listeden bir ders seçin.", parent=self)
             return
@@ -122,6 +144,9 @@ class CoursesTab(ttk.Frame):
             self.app.notify_change(f"Ders güncellendi: {course.label}")
 
     def _on_delete(self) -> None:
+        if not self.can_manage():
+            show_error(self, AppError("Ders tanımlama yetkisi yalnızca Öğrenci İşleri'ndedir."))
+            return
         if self.selected_id is None:
             messagebox.showinfo("Seçim gerekli", "Önce listeden bir ders seçin.", parent=self)
             return
@@ -171,8 +196,6 @@ class CoursesTab(ttk.Frame):
     def _clear_form(self) -> None:
         for key, var in self.vars.items():
             var.set({"credit": "3", "teacher": UNASSIGNED}.get(key, ""))
-        if self.app.current_user is not None and self.app.current_user.is_teacher:
-            self.vars["teacher"].set(self._teacher_label(self.app.current_user.id))
         self.selected_id = None
         self.form.clear_errors()
         if self.tree.selection():
@@ -184,13 +207,11 @@ class CoursesTab(ttk.Frame):
 
     # ----------------------------------------------------------------- yenile
     def refresh(self) -> None:
+        self._apply_permissions()
         self.teachers = {UNASSIGNED: None}
         for teacher in self.app.auth_service.teachers():
             self.teachers[f"{teacher.full_name} ({teacher.username})"] = teacher.id
         self.teacher_combo["values"] = list(self.teachers)
-        # Dersi başka öğretmene yalnızca Öğrenci İşleri atayabilir.
-        self.teacher_combo.configure(
-            state="readonly" if self.app.scope_teacher() is None else "disabled")
         semesters = list(SEMESTERS) + [s for s in self.service.semesters() if s not in SEMESTERS]
         self.semester_combo["values"] = semesters
         if self.selected_id is None:

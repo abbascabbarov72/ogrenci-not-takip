@@ -147,11 +147,11 @@ Dokümanın izleyen bölümleri şu yapıdadır:
 
 | ID | Gereksinim | Öncelik | Kabul kriteri | Test |
 | --- | --- | --- | --- | --- |
-| FR-09 | Kullanıcı yeni ders ekleyebilmelidir. | Must | Kod, ad ve kredi geçerliyse ders oluşur. | TC-CRS-01 |
+| FR-09 | Öğrenci İşleri yeni ders ekleyebilmelidir. | Must | Kod, ad ve kredi geçerliyse ders oluşur. | TC-CRS-01 |
 | FR-10 | Sistem dersleri koda göre sıralı listelemelidir. | Must | Liste ders koduna göre artan sırada gelir. | TC-CRS-10 |
 | FR-11 | Kullanıcı ders kodu, ad, öğretim görevlisi veya dönem ile arama yapabilmelidir. | Should | Eşleşen dersler filtrelenir. | TC-CRS-10 |
-| FR-12 | Kullanıcı seçili dersi güncelleyebilmelidir. | Must | Güncelleme sonrası ders bilgileri yenilenir. | TC-CRS-07 |
-| FR-13 | Kullanıcı seçili dersi silebilmelidir. | Must | Onay sonrası ders ve o derse ait notlar silinir. | TC-CRS-09, TC-DB-05 |
+| FR-12 | Öğrenci İşleri seçili dersi güncelleyebilmelidir. | Must | Güncelleme sonrası ders bilgileri yenilenir. | TC-CRS-07 |
+| FR-13 | Öğrenci İşleri seçili dersi silebilmelidir. | Must | Onay sonrası ders ve o derse ait notlar silinir. | TC-CRS-09, TC-DB-05 |
 | FR-14 | Ders kodu benzersiz olmalı ve büyük harfe çevrilmelidir. | Must | `bil101` girdisi `BIL101` olur; ikinci kez eklenemez. | TC-CRS-01, TC-CRS-03 |
 | FR-15 | Ders kredisi 1–10 arasında tam sayı olmalıdır. | Must | `0`, `11`, `3.5`, boş veya metin reddedilir. | TC-CRS-04 |
 | FR-16 | Ders kodu yalnızca izin verilen karakterleri içermelidir. | Must | Boşluk, `@`, tek karakter reddedilir. | TC-CRS-05 |
@@ -293,7 +293,7 @@ Dokümanın izleyen bölümleri şu yapıdadır:
 | FR-82 | Girişte hesap türü seçilmeli; hesap başka türdeyse giriş reddedilmelidir. | Must | Doğru tür mesajda belirtilir; bu bilgi yalnızca şifre doğruysa verilir. | `test_registrar.py`, `test_gui.py` |
 | FR-83 | Giriş ekranı Caps Lock açıkken uyarı göstermelidir. | Could | Şifre alanı altında "Caps Lock açık". | manuel |
 | FR-84 | Öğrenci İşleri öğrenciyi derse kaydedebilmeli ve kayıttan çıkarabilmelidir. | Must | Birden fazla öğrenci birlikte işlenir; notu olan öğrenci çıkarılamaz ve neden bildirilir. | `test_gui.py` |
-| FR-85 | Öğretmen öğrenci ekleyememeli ve silememelidir. | Must | "Ekle" ve "Sil" düğmeleri öğretmende görünmez; işlemler yalnızca Öğrenci İşleri'nde çalışır. | `test_gui.py` |
+| FR-85 | Öğretmen öğrenci ekleyememeli / silememeli, ders ekleyememeli / değiştirememeli / silememelidir. | Must | İlgili düğmeler ve ders formu öğretmende görünmez; işlemler yalnızca Öğrenci İşleri'nde çalışır. | `test_gui.py` |
 | FR-86 | Öğretmen yalnızca sorumlusu olduğu dersleri, bu derslerin öğrencilerini ve sonuçlarını görmelidir. | Must | Öğrenci ve ders listeleri, istatistikler ve raporlar başka öğretmenin ders ve öğrencilerini içermez; raporda kapsam belirtilir. | `test_teacher_scope.py`, `test_gui.py` |
 
 # 4. İşlevsel Olmayan Gereksinimler
@@ -451,7 +451,7 @@ Sürüm 5 ile `users.role` alanı `teacher`, `student` ve `registrar` değerleri
 | --- | --- | --- | --- |
 | US-01 | Bir öğretim görevlisi olarak yeni öğrenciyi hızlıca kaydetmek istiyorum; böylece dönem başında listeyi hazırlayabilirim. | Must | Form doldurulup "Ekle"ye basıldığında kayıt listede görünür. |
 | US-02 | Bir öğretim görevlisi olarak öğrenciyi numarasından bulmak istiyorum; böylece kalabalık listede zaman kaybetmem. | Must | Arama kutusuna yazılan numara sonucu anında filtreler. |
-| US-03 | Bir öğretim görevlisi olarak ders tanımlamak istiyorum; böylece notları doğru derse bağlayabilirim. | Must | Ders kodu ve kredisiyle kayıt oluşur. |
+| US-03 | Bir öğrenci işleri personeli olarak ders tanımlamak istiyorum; böylece öğretmenler notları doğru derse girebilir. | Must | Ders kodu ve kredisiyle kayıt oluşur. |
 | US-04 | Bir öğretim görevlisi olarak vize/final/ödev/proje notlarını girmek istiyorum; böylece dönem sonunda tek bir kaynağım olur. | Must | Her sınav türü ayrı satır olarak kaydedilir. |
 | US-05 | Bir öğretim görevlisi olarak ağırlıklı ortalamayı otomatik görmek istiyorum; böylece manuel hesap hatası yapmam. | Must | Not girildiğinde ortalama ve harf anında güncellenir. |
 | US-06 | Bir öğretim görevlisi olarak öğrencinin GNO'sunu görmek istiyorum; böylece genel başarıyı değerlendirebilirim. | Must | Karne ve notlar sekmesinde GNO görünür. |
@@ -470,7 +470,7 @@ Sürüm 5 ile `users.role` alanı `teacher`, `student` ve `registrar` değerleri
 
 1. Uygulama açılır; veritabanı yoksa otomatik oluşturulur.
 2. Öğrenci İşleri **Öğrenciler** sekmesinde öğrenci ekler veya demo veri yüklenir.
-3. **Dersler** sekmesinde ders tanımlanır.
+3. Öğrenci İşleri **Dersler** sekmesinde ders tanımlar ve öğretmenini atar.
 4. **Notlar** sekmesinde öğrenci ve ders seçilir; sınav türü, puan, ağırlık ve tarih girilir.
 5. Not eklendiğinde liste ve "Öğrenci Özeti" (GNO, kalan ders, durum) güncellenir.
 6. **Raporlar** sekmesinde öğrenci seçilir; önizleme görüntülenir.
@@ -483,7 +483,8 @@ Sürüm 5 ile `users.role` alanı `teacher`, `student` ve `registrar` değerleri
 | --- | --- | --- |
 | Öğrenci İşleri | Öğrenci kaydı yönet (ekle / güncelle / sil) | Öğrenciler sekmesi |
 | Öğretim görevlisi | Kendi öğrencilerini görüntüle / güncelle | Öğrenciler sekmesi |
-| Öğretim görevlisi | Ders kaydı yönet | Dersler sekmesi |
+| Öğrenci İşleri | Ders kaydı yönet (ekle / güncelle / sil) | Dersler sekmesi |
+| Öğretim görevlisi | Kendi derslerini görüntüle | Dersler sekmesi |
 | Öğretim görevlisi | Not gir / güncelle / sil | Notlar sekmesi |
 | Öğretim görevlisi | Karne ve GNO görüntüle | Notlar / Raporlar |
 | Öğretim görevlisi | PDF / CSV rapor al | Raporlar sekmesi |
@@ -535,7 +536,7 @@ Sürüm 5 ile `users.role` alanı `teacher`, `student` ve `registrar` değerleri
 ## 7.3 Ekran Yerleşimi – Dersler
 
 ![Dersler sekmesi](../ekran-dersler.png)
-<p class="caption">Dersler sekmesi — ders kodu, ad, kredi, öğretim görevlisi ve dönem</p>
+<p class="caption">Dersler sekmesi (Öğrenci İşleri) — ders kodu, ad, kredi, öğretim görevlisi ve dönem</p>
 
 | Bölge | İçerik | Davranış |
 | --- | --- | --- |

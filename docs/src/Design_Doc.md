@@ -47,7 +47,7 @@ bir araya getirir. Veri yerel SQLite dosyasında tutulur; internet veya sunucu g
 | Dönem kapanışı (v2.1) | `SemesterService`, `GradesTab` | Dönem filtresi, not kilidi |
 | Devamsızlık (v2.1) | `AttendanceService`, `AttendanceTab` | Haftalık yoklama, DZ işaretleme |
 | Veri yönetimi | `Database`, `demo_data.py` | Şema, sürüm geçişi, transaction, yedek, demo |
-| Kalite | `tests/`, CI | 377 test, %100 iş katmanı kapsamı, statik analiz, güvenlik taraması |
+| Kalite | `tests/`, CI | 371 test, %100 iş katmanı kapsamı, statik analiz, güvenlik taraması |
 
 ## 2.3 Bağlam Diyagramı
 
@@ -559,11 +559,11 @@ eşyalarından; öğrenci gezinmesi sol kenar çubuğundaki altı ekrandan oluş
 ### Giriş ve rol seçimi
 
 ![Giriş ve rol seçimi](../ekran-giris.png)
-<p class="caption">Şekil 6.1 — Giriş ekranı: rol kartları, demo geçişi ve giriş formu</p>
+<p class="caption">Şekil 6.1 — Giriş ekranı: kullanıcı grubu seçimi ve giriş formu</p>
 
-- Sol panelde ürün adı, kısa tanım ve dönem bilgisi.
-- Sağda seçilebilir **Öğretmen** / **Öğrenci** kartları, kullanıcı adı ve şifre alanları.
-- Rol değişince kart rengi, giriş düğmesi ve açılacak panelin adı birlikte güncellenir.
+- Sol panelde ürün adı, kısa tanım, üç rolün tanıtımı ve sürüm.
+- Sağda bitişik **Öğrenci** / **Öğretmen** / **Öğrenci İşleri** düğmeleri, kullanıcı adı ve şifre alanları.
+- Grup değişince altındaki yardım metni güncellenir. Hesap adları ekranda listelenmez.
 
 ### Öğretmen ana sayfası
 
@@ -571,7 +571,7 @@ eşyalarından; öğrenci gezinmesi sol kenar çubuğundaki altı ekrandan oluş
 <p class="caption">Şekil 6.2 — Öğretmen ana sayfası: özet kartları ve hızlı işlemler</p>
 
 - Üst yatay gezinme: Ana Sayfa, Dersler, Öğrenciler, Notlar, Not Dökümü, Mesajlar.
-- Dört özet kartı: Öğrenci, Ders, Not Kaydı ve Ortalama GNO.
+- Dört özet kartı: Öğrenci, Ders, Not Kaydı ve Ders Ortalaması.
 - Derslerim ve Son Notlar panelleri; "Not Dökümü Oluştur" ve "Yeni Not Gir" kısayolları.
 
 ### Öğrenci ana sayfası
@@ -609,12 +609,11 @@ eşyalarından; öğrenci gezinmesi sol kenar çubuğundaki altı ekrandan oluş
 ### Notlar
 
 ![Notlar sekmesi](../ekran-notlar.png)
-<p class="caption">Şekil 6.6 — Notlar ekranı: not formu, not listesi ve GNO özet kartı</p>
+<p class="caption">Şekil 6.6 — Notlar ekranı: dönem ve ders seçimi</p>
 
-- Form: Öğrenci (readonly Combobox), Ders (readonly Combobox), Sınav Türü, Puan, Ağırlık, Tarih.
+- Üç adımlı akış: dönem ve ders seçimi → öğrenci seçimi → notu ekleme veya düzenleme.
+- Yalnızca öğretmenin sorumlu olduğu dersler listelenir; **Toplu Not Girişi** ile bütün sınıf tek ekranda girilir.
 - Sınav türü değiştiğinde ağırlık otomatik güncellenir.
-- Liste: Ders, Sınav Türü, Puan, Ağırlık, Tarih.
-- Alt kart: GNO, ders sayısı, kalan ders, durum.
 - Aynı ders/tür için ikinci kayıt veritabanı tarafından engellenir.
 
 ### Raporlar
@@ -817,29 +816,29 @@ Güvenlik kontrol listesi, bandit bulguları ve yapılan düzeltmeler `docs/guve
 | Dosya | Satır (yaklaşık) | Sorumluluk |
 | --- | --- | --- |
 | `main.py` | 122 | CLI, açılış, demo/gerçek veritabanı seçimi |
-| `app/config.py` | 34 | Sabitler, devamsızlık kuralları |
-| `app/database.py` | 245 | Bağlantı, şema, sürüm geçişleri, transaction |
-| `app/models.py` | 250 | Veri modelleri |
+| `app/config.py` | 41 | Sabitler, devamsızlık kuralları |
+| `app/database.py` | 290 | Bağlantı, şema, sürüm geçişleri, transaction |
+| `app/models.py` | 275 | Veri modelleri |
 | `app/grading.py` | 81 | Saf hesaplama |
 | `app/validators.py` | 128 | Doğrulama |
 | `app/errors.py` | 25 | Hata türleri |
-| `app/demo_data.py` | 427 | Demo veri |
-| `app/services/student_service.py` | 122 | Öğrenci işlemleri |
-| `app/services/course_service.py` | 129 | Ders işlemleri |
-| `app/services/grade_service.py` | 381 | Not, karne, çizelge |
-| `app/services/report_service.py` | 437 | PDF/CSV/Excel/önizleme |
+| `app/demo_data.py` | 403 | Demo veri |
+| `app/services/student_service.py` | 135 | Öğrenci işlemleri |
+| `app/services/course_service.py` | 132 | Ders işlemleri |
+| `app/services/grade_service.py` | 394 | Not, karne, çizelge |
+| `app/services/report_service.py` | 484 | PDF/CSV/Excel/önizleme |
 | `app/services/excel_export.py` | 62 | xlsx yazımı |
-| `app/services/auth_service.py` | 158 | Hesaplar ve giriş |
+| `app/services/auth_service.py` | 179 | Hesaplar ve giriş |
 | `app/services/enrollment_service.py` | 66 | Ders kayıtları |
 | `app/services/message_service.py` | 200 | Mesajlar |
 | `app/services/semester_service.py` | 84 | Dönem kapanışı |
 | `app/services/attendance_service.py` | 139 | Devamsızlık |
-| `app/ui/app_window.py` | 344 | Ana pencere, oturum |
+| `app/ui/app_window.py` | 391 | Ana pencere, oturum |
 | `app/ui/grades_tab.py` | 806 | Not akışı, dönem kilidi düğmesi |
 | `app/ui/attendance_tab.py` | 166 | Devamsızlık sekmesi |
 | `app/ui/student_portal.py` | 495 | Öğrenci portalı |
-| `app/ui/reports_tab.py` | 245 | Rapor sekmesi |
-| `app/ui/login.py` | 268 | Giriş ve ilk kurulum |
+| `app/ui/reports_tab.py` | 252 | Rapor sekmesi |
+| `app/ui/login.py` | 259 | Giriş ve ilk kurulum |
 
 ## 12.2 Gereksinim–Tasarım Eşlemesi
 

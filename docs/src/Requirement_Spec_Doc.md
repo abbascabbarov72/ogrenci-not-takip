@@ -294,7 +294,7 @@ Dokümanın izleyen bölümleri şu yapıdadır:
 | FR-83 | Giriş ekranı Caps Lock açıkken uyarı göstermelidir. | Could | Şifre alanı altında "Caps Lock açık". | manuel |
 | FR-84 | Öğrenci İşleri öğrenciyi derse kaydedebilmeli ve kayıttan çıkarabilmelidir. | Must | Birden fazla öğrenci birlikte işlenir; notu olan öğrenci çıkarılamaz ve neden bildirilir. | `test_gui.py` |
 | FR-85 | Öğretmen öğrenci ekleyememeli / silememeli, ders ekleyememeli / değiştirememeli / silememelidir. | Must | İlgili düğmeler ve ders formu öğretmende görünmez; işlemler yalnızca Öğrenci İşleri'nde çalışır. | `test_gui.py` |
-| FR-86 | Öğretmen yalnızca sorumlusu olduğu dersleri, bu derslerin öğrencilerini ve sonuçlarını görmelidir. | Must | Öğrenci ve ders listeleri, istatistikler ve raporlar başka öğretmenin ders ve öğrencilerini içermez; raporda kapsam belirtilir. | `test_teacher_scope.py`, `test_gui.py` |
+| FR-86 | Öğretmen yalnızca sorumlusu olduğu dersleri, bu derslerin öğrencilerini ve sonuçlarını görmelidir. | Must | Öğrenci ve ders listeleri, istatistikler ve raporlar başka öğretmenin ders ve öğrencilerini içermez; raporda kapsam belirtilir ve GNO yerine "Ders Ortalaması" yazılır. | `test_teacher_scope.py`, `test_gui.py` |
 
 # 4. İşlevsel Olmayan Gereksinimler
 
@@ -454,7 +454,7 @@ Sürüm 5 ile `users.role` alanı `teacher`, `student` ve `registrar` değerleri
 | US-03 | Bir öğrenci işleri personeli olarak ders tanımlamak istiyorum; böylece öğretmenler notları doğru derse girebilir. | Must | Ders kodu ve kredisiyle kayıt oluşur. |
 | US-04 | Bir öğretim görevlisi olarak vize/final/ödev/proje notlarını girmek istiyorum; böylece dönem sonunda tek bir kaynağım olur. | Must | Her sınav türü ayrı satır olarak kaydedilir. |
 | US-05 | Bir öğretim görevlisi olarak ağırlıklı ortalamayı otomatik görmek istiyorum; böylece manuel hesap hatası yapmam. | Must | Not girildiğinde ortalama ve harf anında güncellenir. |
-| US-06 | Bir öğretim görevlisi olarak öğrencinin GNO'sunu görmek istiyorum; böylece genel başarıyı değerlendirebilirim. | Must | Karne ve notlar sekmesinde GNO görünür. |
+| US-06 | Bir öğretim görevlisi olarak öğrencinin derslerimdeki ortalamasını görmek istiyorum; böylece başarısını değerlendirebilirim. | Must | Not Dökümü ve Raporlar'da "Ders Ortalaması" görünür. |
 | US-07 | Bir öğretim görevlisi olarak yanlış girdiğim notu düzeltmek istiyorum; böylece kayıt doğru kalır. | Must | "Güncelle" mevcut kaydı değiştirir, yenisini oluşturmaz. |
 | US-08 | Bir öğretim görevlisi olarak öğrenci karnesini PDF almak istiyorum; böylece öğrenciyle paylaşabilirim. | Must | PDF açılır ve Türkçe karakterler doğru görünür. |
 | US-09 | Bir bölüm sekreteri olarak sınıf özetini CSV almak istiyorum; böylece Excel'de inceleyebilirim. | Should | CSV Excel'de Türkçe karakterlerle açılır. |
@@ -486,7 +486,7 @@ Sürüm 5 ile `users.role` alanı `teacher`, `student` ve `registrar` değerleri
 | Öğrenci İşleri | Ders kaydı yönet (ekle / güncelle / sil) | Dersler sekmesi |
 | Öğretim görevlisi | Kendi derslerini görüntüle | Dersler sekmesi |
 | Öğretim görevlisi | Not gir / güncelle / sil | Notlar sekmesi |
-| Öğretim görevlisi | Karne ve GNO görüntüle | Notlar / Raporlar |
+| Öğretim görevlisi | Karne ve ders ortalaması görüntüle | Notlar / Raporlar |
 | Öğretim görevlisi | PDF / CSV rapor al | Raporlar sekmesi |
 | Öğretim görevlisi | Veritabanını yedekle | Dosya menüsü |
 | Öğretim görevlisi | Dönemi kapat / yeniden aç | Notlar sekmesi, dönem seçimi |
@@ -498,7 +498,7 @@ Sürüm 5 ile `users.role` alanı `teacher`, `student` ve `registrar` değerleri
 
 ## 7.1 Genel İlkeler
 
-- Açılışta **Öğretmen** veya **Öğrenci** rolü seçilir; hızlı demo geçişi de sunulur.
+- Açılışta kullanıcı grubu (**Öğrenci**, **Öğretmen**, **Öğrenci İşleri**) seçilir; kullanıcı adı ve şifreyle girilir.
 - Öğretmen paneli üst gezinme çubuğu kullanır: Ana Sayfa, Dersler, Öğrenciler, Notlar,
   Devamsızlık, Not Dökümü, Raporlar, Mesajlar.
 - Öğrenci portalı sol kenar çubuğu kullanır: Ana Sayfa, Derslerim, Notlarım, Not Ortalamam,
@@ -512,7 +512,7 @@ Sürüm 5 ile `users.role` alanı `teacher`, `student` ve `registrar` değerleri
 - Pencere 1200 × 760 açılır; minimum 1000 × 660'dır.
 
 ![Giriş ve rol seçimi](../ekran-giris.png)
-<p class="caption">Giriş ekranı — rol kartları, giriş formu ve hızlı demo geçişi</p>
+<p class="caption">Giriş ekranı — kullanıcı grubu seçimi ve giriş formu</p>
 
 ![Öğretmen ana sayfası](../ekran-ogretmen-ana.png)
 <p class="caption">Öğretmen paneli — üst gezinme ve özet kartları</p>
@@ -552,10 +552,9 @@ Sürüm 5 ile `users.role` alanı `teacher`, `student` ve `registrar` değerleri
 
 | Bölge | İçerik | Davranış |
 | --- | --- | --- |
-| Form | Öğrenci, Ders, Sınav Türü, Puan, Ağırlık, Tarih | Öğrenci/ders açılır liste; ağırlık tür değişince güncellenir |
-| Eylemler | Ekle, Güncelle, Sil, Formu Temizle | Seçili not varsa güncelleme aktif |
-| Liste | Ders, Sınav Türü, Puan, Ağırlık, Tarih | Seçim formu doldurur |
-| Özet kartı | GNO, ders sayısı, kalan ders, durum | Her işlemden sonra yenilenir |
+| Akış | 1. Dönem ve ders, 2. öğrenci, 3. not formu (Sınav Türü, Puan, Ağırlık, Tarih) | Ağırlık, sınav türü değişince güncellenir |
+| Eylemler | Dersi Aç, Not Gir / Düzenle, Toplu Not Girişi, Dönemi Kapat | Kapalı dönemde düzenleme engellenir |
+| Liste | Kod, Ders Adı, Dönem, Kredi, Kayıtlı Öğrenci | Yalnızca öğretmenin dersleri; çift tıklama açar |
 | Uyarı | "Aynı ders ve sınav türü için tek not girilebilir" | İş kuralını hatırlatır |
 
 ## 7.5 Ekran Yerleşimi – Raporlar
@@ -614,7 +613,7 @@ Not ekranının 1. adımında dönem seçildiğinde dönem durumu ("açık" / "K
 | Çıktı | Biçim | İçerik | Örnek |
 | --- | --- | --- | --- |
 | Liste görünümü | Tablo | Kayıt alanları, sayaç | "6 öğrenci" |
-| Öğrenci özeti | Kart | GNO, ders sayısı, kalan ders, durum | "GNO: 3.12" |
+| Öğrenci özeti | Kart | GNO (öğretmen raporunda Ders Ortalaması), toplam kredi, kalan ders, durum | "GNO: 3.12" |
 | Karne önizleme | Metin | Ders tablosu + GNO | "ÖĞRENCİ KARNESİ" |
 | PDF karne | A4 PDF | Başlık, öğrenci bilgisi, tablo, özet, sayfa no | `karne_2026001_20261031.pdf` |
 | CSV karne | `;` ayrımlı | Anahtar-değer + ders tablosu | `karne_2026001_20261031.csv` |
@@ -665,7 +664,7 @@ Proje aşağıdaki koşulların tamamı sağlandığında kabul edilir:
 | # | Kabul kriteri | Doğrulama |
 | --- | --- | --- |
 | 1 | Tüm **Must** gereksinimler çalışır durumdadır. | FR tablosu + testler |
-| 2 | En az 300 otomatik test geçer. | `pytest` → 377 geçti |
+| 2 | En az 300 otomatik test geçer. | `pytest` → 371 geçti |
 | 3 | İş katmanı kapsamı ≥ %98'dir. | Ölçülen %100 |
 | 4 | flake8 sıfır uyarı, pylint ≥ 9.00 üretir. | Ölçülen 10.00 |
 | 5 | Uygulama boş ve dolu veritabanıyla açılır. | Duman testi |

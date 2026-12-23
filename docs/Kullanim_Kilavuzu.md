@@ -55,9 +55,8 @@ Tkinter Python ile birlikte gelir. Linux'ta gerekirse `sudo apt install python3-
 - **Kullanıcı Grubu:** Üstten **Öğrenci**, **Öğretmen** veya **Öğrenci İşleri** seçilir. Hesap
   başka bir türdeyse sistem hangi türü seçmeniz gerektiğini söyler. Caps Lock açıksa
   şifre alanının altında uyarı çıkar.
-- **Demo:** `--demo` ile açıldığında hesaplar giriş ekranında listelenir
-  (`ogretmen1` / `ogrenci1` / `ogrenciisleri`, şifre `1234`). Bir hesaba tıklamak giriş
-  türünü de seçer.
+- **Demo hesapları:** `--demo` ile açıldığında `ogrenci1`, `ogretmen1` ve `ogrenciisleri`
+  hesapları kullanılabilir (şifre `1234`). Giriş ekranında listelenmezler.
 - **Şifre değiştirme:** Menü → **Hesap → Şifremi Değiştir...**
 
 ## 3. Öğretmen İşlemleri
@@ -76,7 +75,7 @@ Tkinter Python ile birlikte gelir. Linux'ta gerekirse `sudo apt install python3-
 
 Öğrenci **ekleme / silme** ve **ders tanımlama** yetkisi yalnızca Öğrenci İşleri'ndedir. İlk
 kurulumda bunlar için **Hesap → Öğrenci İşleri Hesabı Ekle...** ile bir hesap açın. Not Dökümü ve Raporlar da yalnızca
-sizin derslerinizi ve o derslerin öğrencilerini kapsar; GNO bu derslerden hesaplanır ve
+sizin derslerinizi ve o derslerin öğrencilerini kapsar; "Ders Ortalaması" bu derslerden hesaplanır ve
 dosyada "Kapsam" satırıyla belirtilir. Tam karneyi Öğrenci İşleri verir.
 
 ### 3.2 Not girişi

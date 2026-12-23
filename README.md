@@ -39,7 +39,7 @@ olmak üzere iki rol görünümü sunar.
 - **Veri güvenliği:** SQLite yabancı anahtar kısıtları, silme işlemlerinde otomatik cascade,
   menüden veritabanı yedeği alma.
 - **Demo veri:** ayrı demo veritabanında 4 öğretmen, 30 öğrenci, 8 ders, notlar, mesajlar ve yoklama.
-- **Test ve kalite:** 377 pytest testi (GUI testleri dahil), iş katmanında %100 kapsam,
+- **Test ve kalite:** 371 pytest testi (GUI testleri dahil), iş katmanında %100 kapsam,
   `flake8`, `pylint`, `bandit`, `pip-audit`; Windows + Linux × Python 3.11-3.13 CI matrisi.
 
 ![Notlar sekmesi](docs/ekran-notlar.png)
@@ -70,8 +70,8 @@ Alternatif olarak `calistir.bat` dosyasına çift tıklayabilirsiniz.
 
 | Komut | Açıklama |
 | --- | --- |
-| `python main.py` | Seçeneksiz (VS Code ▶ düğmesi dahil): demo veritabanı (`data/demo.db`), giriş ekranında demo hesapları |
-| `python main.py --real` | Gerçek veritabanı (`data/notlar.db`) ile açılır; demo hesapları gösterilmez |
+| `python main.py` | Seçeneksiz (VS Code ▶ düğmesi dahil): demo veritabanı (`data/demo.db`); hesaplar aşağıdaki tabloda |
+| `python main.py --real` | Gerçek veritabanı (`data/notlar.db`) ile açılır |
 | `python main.py --demo --db data/demo.db` | Ayrı demo veritabanını açar; boşsa doldurur, doluysa **korur** |
 | `python main.py --demo --db data/demo.db --reset-demo` | Demo veritabanını silip örnek verilerle yeniden oluşturur |
 | `python main.py --demo` | `--demo --db data/demo.db` ile aynı |
@@ -119,8 +119,8 @@ Veritabanı ve çıktı klasörleri ilk çalıştırmada otomatik oluşturulur:
 
 ## Kullanım Akışı
 
-0. Açılışta **Öğretmen** veya **Öğrenci** rolünü seçin; "Hızlı Demo Geçişi" bağlantıları
-   giriş formunu doldurmadan ilgili panele geçer.
+0. Açılışta **Kullanıcı Grubu**'nu (Öğrenci, Öğretmen, Öğrenci İşleri) seçin, kullanıcı
+   adınızı ve şifrenizi girin.
 1. **Öğrenci İşleri → Öğrenciler** ekranından öğrenci ekleyin (öğrenci numarası benzersizdir),
    **Ders Kayıtları** ekranından derse kaydedin.
 2. Yine Öğrenci İşleri'nde **Dersler** ekranından ders tanımlayıp sorumlu öğretmeni atayın; kredi 1-10 arasında tam sayı olmalıdır.
@@ -208,7 +208,7 @@ ogrenci-not-takip/
 │   │   └── excel_export.py     # xlsx yazımı, formül enjeksiyonu koruması
 │   └── ui/                     # Tkinter ekranları (giriş, öğretmen paneli, portal,
 │                               # notlar, devamsızlık, raporlar, mesajlar)
-├── tests/                      # 377 pytest testi (GUI, güvenlik, performans dahil)
+├── tests/                      # 371 pytest testi (GUI, güvenlik, performans dahil)
 ├── tools/                      # benchmark.py, doküman/diyagram/ekran görüntüsü betikleri
 ├── docs/
 │   ├── src/                    # Doküman kaynakları (Markdown + Project_Definition.txt)
@@ -259,7 +259,7 @@ python -m pylint app main.py
 
 | Metrik | Sonuç |
 | --- | --- |
-| pytest | **377 geçti** |
+| pytest | **371 geçti** |
 | Kapsam (iş katmanı, `app/ui` hariç) | **%100** (CI eşiği %98) |
 | Arayüz kapsamı (GUI testleri) | **%81** |
 | flake8 | **0 uyarı** (satır ≤ 100, karmaşıklık ≤ 12) |
@@ -280,7 +280,7 @@ Beş teslim dokümanı `docs/deliverables/` altındadır:
 | [`Coding_Standards.pdf`](docs/deliverables/Coding_Standards.pdf) | Kodlama ve kalite standartları | 13 |
 | [`Requirement_Spec_Doc.pdf`](docs/deliverables/Requirement_Spec_Doc.pdf) | 86 işlevsel + 24 işlevsel olmayan gereksinim, arayüz görüntüleri | 27 |
 | [`Design_Doc.pdf`](docs/deliverables/Design_Doc.pdf) | Mimari, servisler, şema sürümleri, güvenlik/performans, 15 tasarım kararı | 33 |
-| [`Test_Results_Doc.pdf`](docs/deliverables/Test_Results_Doc.pdf) | 377 test, kapsam, CI, hata günlüğü | 21 |
+| [`Test_Results_Doc.pdf`](docs/deliverables/Test_Results_Doc.pdf) | 371 test, kapsam, CI, hata günlüğü | 22 |
 
 PDF'ler Markdown kaynaklarından üretilir. Yeniden üretmek için (Edge veya Chrome gerekir):
 

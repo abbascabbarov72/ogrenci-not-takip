@@ -121,8 +121,8 @@ py -3 -m venv .venv
 
 | الأمر | الوظيفة |
 |---|---|
-| `python main.py` | بدون خيارات (ومنه زر التشغيل ▶ في VS Code): يفتح `data\demo.db` مع لوحة الحسابات التجريبية |
-| `python main.py --real` | يفتح قاعدة البيانات الحقيقية `data\notlar.db` (بدون لوحة الحسابات) |
+| `python main.py` | بدون خيارات (ومنه زر التشغيل ▶ في VS Code): يفتح `data\demo.db` (الحسابات في الجدول أعلاه) |
+| `python main.py --real` | يفتح قاعدة البيانات الحقيقية `data\notlar.db` |
 | `python main.py --demo` | يفتح `data\demo.db`، ويملؤها بالبيانات التجريبية إن كانت فارغة |
 | `python main.py --demo --reset-demo` | يحذف قاعدة البيانات التجريبية ويعيد إنشاءها |
 | `python main.py --db ملف.db` | يفتح ملف قاعدة بيانات آخر (المسار النسبي يُحسب من مجلد المشروع) |

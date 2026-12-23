@@ -197,11 +197,11 @@ def _student_rows(report: StudentReport) -> list[list]:
     return rows
 
 
-def _draw_student_summary(pdf: ReportPDF, report: StudentReport) -> None:
+def _draw_student_summary(pdf: ReportPDF, report: StudentReport, teacher=None) -> None:
     _draw_section_title(pdf, "Özet")
     pdf.set_font(FONT_FAMILY, "", 10)
     text = (
-        f"GNO: {format_score(report.gpa)}    "
+        f"{_average_label(teacher)}: {format_score(report.gpa)}    "
         f"Toplam Kredi: {report.total_credit}    "
         f"Kalan Ders: {report.failed_count}    "
         f"Durum: {report.status}"
@@ -212,6 +212,15 @@ def _draw_student_summary(pdf: ReportPDF, report: StudentReport) -> None:
 
 def _teacher_id(teacher) -> int | None:
     return None if teacher is None else teacher.id
+
+
+def _average_label(teacher) -> str:
+    """GNO öğrencinin bütün derslerini kapsar; öğretmen raporu yalnızca kendi derslerini."""
+    return "GNO" if teacher is None else "Ders Ortalaması (4'lük)"
+
+
+def _average_column(teacher) -> str:
+    return "GNO" if teacher is None else "Ders Ort."
 
 
 def _scope_note(teacher) -> str:
@@ -226,8 +235,8 @@ def _scope_info(teacher) -> list[tuple[str, str]]:
 class ReportService:
     """Karne ve sınıf raporlarını dosyaya yazar.
 
-    ``teacher`` verilirse rapor o öğretmenin dersleri ve öğrencileriyle sınırlanır,
-    GNO da yalnızca bu derslerden hesaplanır; kapsam çıktının içine yazılır.
+    ``teacher`` verilirse rapor o öğretmenin dersleri ve öğrencileriyle sınırlanır;
+    GNO yerine bu derslerin ortalaması verilir ve kapsam çıktının içine yazılır.
     """
 
     def __init__(self, student_service: StudentService, grade_service: GradeService):
@@ -245,7 +254,7 @@ class ReportService:
             writer.writerow(["Ad Soyad", student.full_name])
             writer.writerow(["Bölüm", student.department])
             writer.writerow(["E-posta", student.email])
-            writer.writerow(["GNO", format_score(report.gpa)])
+            writer.writerow([_average_label(teacher), format_score(report.gpa)])
             writer.writerow(["Durum", report.status])
             if teacher is not None:
                 writer.writerow(["Kapsam", _scope_note(teacher)])
@@ -275,7 +284,8 @@ class ReportService:
                 writer.writerow(["Kapsam", _scope_note(teacher)])
                 writer.writerow([])
             writer.writerow(
-                ["Öğrenci No", "Ad Soyad", "Bölüm", "Ders Sayısı", "GNO", "Kalan Ders", "Durum"]
+                ["Öğrenci No", "Ad Soyad", "Bölüm", "Ders Sayısı", _average_label(teacher),
+                 "Kalan Ders", "Durum"]
             )
             for row in summaries:
                 writer.writerow(
@@ -313,7 +323,7 @@ class ReportService:
             (22, 62, 16, 30, 20, 36),
             ("C", "L", "C", "C", "C", "C"),
         )
-        _draw_student_summary(pdf, report)
+        _draw_student_summary(pdf, report, teacher)
         self._draw_scope(pdf, teacher)
         pdf.output(str(target))
         return target
@@ -339,7 +349,7 @@ class ReportService:
             rows = [["-", "Kayıtlı öğrenci yok", "-", "-", "-", "-"]]
         _draw_table(
             pdf,
-            ("No", "Ad Soyad", "Bölüm", "Ders", "GNO", "Durum"),
+            ("No", "Ad Soyad", "Bölüm", "Ders", _average_column(teacher), "Durum"),
             rows,
             (28, 56, 50, 16, 20, 16),
             ("C", "L", "L", "C", "C", "C"),
@@ -360,7 +370,8 @@ class ReportService:
             headers=["Ders Kodu", "Ders Adı", "Kredi", "Ağırlıklı Ortalama", "Harf Notu",
                      "Devamsızlık (hafta)", "Durum"],
             info=[("Öğrenci No", student.student_no), ("Ad Soyad", student.full_name),
-                  ("Bölüm", student.department), ("GNO", format_score(report.gpa)),
+                  ("Bölüm", student.department),
+                  (_average_label(teacher), format_score(report.gpa)),
                   ("Durum", report.status)] + _scope_info(teacher),
             rows=[[c.course_code, c.course_name, c.credit, c.average, c.letter,
                    self.grades.attendance.absent_weeks(student.id, c.course_id), c.status]
@@ -372,8 +383,8 @@ class ReportService:
         summaries = self.grades.class_summary(_teacher_id(teacher))
         overview = Sheet(
             title="Sınıf Özeti",
-            headers=["Öğrenci No", "Ad Soyad", "Bölüm", "Ders Sayısı", "GNO", "Kalan Ders",
-                     "Durum"],
+            headers=["Öğrenci No", "Ad Soyad", "Bölüm", "Ders Sayısı",
+                     _average_label(teacher), "Kalan Ders", "Durum"],
             info=[("Tarih", date.today().strftime("%d.%m.%Y")),
                   ("Toplam öğrenci", len(summaries))] + _scope_info(teacher),
             rows=[[r.student_no, r.full_name, r.department, r.course_count, r.gpa,
@@ -440,7 +451,7 @@ class ReportService:
             [
                 "-" * 92,
                 "",
-                f"GNO: {format_score(report.gpa)}   "
+                f"{_average_label(teacher)}: {format_score(report.gpa)}   "
                 f"Toplam Kredi: {report.total_credit}   "
                 f"Durum: {report.status}",
             ]
@@ -453,20 +464,21 @@ class ReportService:
         summaries: list[ClassSummary] = self.grades.class_summary(_teacher_id(teacher))
         lines = [
             "SINIF NOT ÖZETİ",
-            "=" * 96,
-            f"{'No':<12}{'Ad Soyad':<26}{'Bölüm':<32}{'Ders':>5}{'GNO':>8}{'Durum':>13}",
-            "-" * 96,
+            "=" * 98,
+            f"{'No':<12}{'Ad Soyad':<26}{'Bölüm':<32}{'Ders':>5}"
+            f"{_average_column(teacher):>10}{'Durum':>13}",
+            "-" * 98,
         ]
         for row in summaries:
             name = row.full_name[:24]
             department = (row.department or "-")[:30]
             lines.append(
                 f"{row.student_no:<12}{name:<26}{department:<32}"
-                f"{row.course_count:>5}{format_score(row.gpa):>8}{row.status:>13}"
+                f"{row.course_count:>5}{format_score(row.gpa):>10}{row.status:>13}"
             )
         if not summaries:
             lines.append("Henüz kayıtlı öğrenci yok.")
-        lines.extend(["-" * 96, "", f"Toplam öğrenci: {len(summaries)}"])
+        lines.extend(["-" * 98, "", f"Toplam öğrenci: {len(summaries)}"])
         if teacher is not None:
             lines.append(f"Kapsam: {_scope_note(teacher)}")
         return "\n".join(lines)

@@ -15,9 +15,9 @@
 
 | Metrik | Sonuç | Durum |
 | --- | --- | --- |
-| Test sayısı | **377 geçti, 0 başarısız** | ✅ |
-| İş katmanı kapsamı (`app/ui` hariç) | **%100** (1.652 satır) — CI eşiği %98 | ✅ |
-| Arayüz kapsamı (`app/ui`, GUI testleri) | **%81** (3.222 satırdan 2.610'u) | ✅ |
+| Test sayısı | **371 geçti, 0 başarısız** | ✅ |
+| İş katmanı kapsamı (`app/ui` hariç) | **%100** (1.631 satır) — CI eşiği %98 | ✅ |
+| Arayüz kapsamı (`app/ui`, GUI testleri) | **%81** (2.578 / 3.168 satır) | ✅ |
 | flake8 | **0 uyarı** | ✅ |
 | pylint | **10.00 / 10** | ✅ |
 | bandit | **0 bulgu** | ✅ |
@@ -28,7 +28,7 @@
 
 ```powershell
 python -m pytest --cov=app --cov-report=term-missing
-python -m pytest tests/test_gui.py --cov=app/ui --cov-config=.coveragerc-ui
+python -m pytest --cov=app/ui --cov-config=.coveragerc-ui
 ```
 
 İş katmanındaki tüm dosyalar (`database.py`, `grading.py`, `validators.py`, `models.py`,
@@ -36,15 +36,18 @@ python -m pytest tests/test_gui.py --cov=app/ui --cov-config=.coveragerc-ui
 
 | Arayüz dosyası | Kapsam |
 | --- | --- |
-| `login.py`, `student_portal.py` | %95 |
+| `login.py` | %96 |
+| `student_portal.py` | %95 |
 | `enrollments_tab.py` | %93 |
 | `theme.py` | %92 |
-| `app_window.py`, `common.py` | %86 |
+| `app_window.py` | %87 |
+| `common.py` | %86 |
 | `dashboard.py`, `students_tab.py` | %85 |
+| `courses_tab.py` | %82 |
 | `messages.py` | %79 |
 | `attendance_tab.py`, `departments_tab.py` | %78 |
 | `grades_tab.py` | %76 |
-| `courses_tab.py`, `reports_tab.py` | %71 |
+| `reports_tab.py` | %71 |
 | `dialogs.py` | %68 |
 | `forms.py` | %55 |
 | **Toplam** | **%81** |
@@ -106,11 +109,11 @@ max-positional-arguments = 8
 | `test_registrar.py` | 15 | Öğrenci İşleri, bölümler, şema sürüm 5 |
 | `test_messages.py` | 10 | Mesajlaşma, ders kaydı |
 | `test_reports.py`, `test_grade_sheet.py` | 9 + 9 | PDF/CSV, toplu not |
-| `test_demo_login_panel.py` | 8 | Giriş ekranı demo paneli |
+| `test_login_view.py` | 2 | Giriş ekranı: elle giriş, hesap listesi göstermez |
 | `test_database.py`, `test_migration.py`, `test_excel_export.py` | 6 + 5 + 5 | Şema, geçiş, Excel |
 | `test_teacher_scope.py` | 3 | Öğretmenin yalnızca kendi derslerini görmesi |
 | `test_integration.py`, `test_performance.py` | 3 + 1 | Uçtan uca, performans |
-| **Toplam** | **377** | |
+| **Toplam** | **371** | |
 
 ## CI Kapısı
 

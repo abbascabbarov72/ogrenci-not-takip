@@ -88,7 +88,7 @@ Hesap: demo veritabanında `ogretmen1` / `1234` (`python main.py --demo`).
 
 | No | Senaryo | Beklenen sonuç | Geliştirici ön testi | Katılımcı sonucu (Geçti/Kaldı + not) |
 | --- | --- | --- | --- | --- |
-| UAT-T1 | Giriş yap, ana sayfadaki kartları incele | Ders, öğrenci, not sayıları ve ortalama GNO görünür | Geçti | |
+| UAT-T1 | Giriş yap, ana sayfadaki kartları incele | Ders, öğrenci, not sayıları ve ders ortalaması görünür | Geçti | |
 | UAT-T2 | Öğrenciler ekranında bir öğrenciyi numarasıyla ara, e-postasını güncelle | Yalnızca kendi derslerini alan öğrenciler listelenir; değişiklik kaydedilir; Ekle ve Sil düğmeleri yoktur | Geçti | |
 | UAT-T3 | Dersler ekranını aç | Yalnızca kendi dersleri listelenir; ders ekleme formu ve Sil düğmesi yoktur | Geçti | |
 | UAT-T4 | Notlar > ders > öğrenci: Vize ve Final gir | Ortalama, harf notu ve durum anında güncellenir | Geçti | |

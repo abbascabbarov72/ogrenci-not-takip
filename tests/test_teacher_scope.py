@@ -62,8 +62,9 @@ def test_reports_hide_other_teachers_courses(school, report_service, tmp_path):
     for text in outputs:
         assert "Yalnızca Ayşe Kaya" in text  # kısmi rapor olduğu yazılır
         assert "BIL205" not in text and "2026002" not in text
+        assert "Ders Ort" in text and "GNO" not in text  # GNO tüm dersleri kapsar
     assert report_service.student_pdf(sid, tmp_path / "k.pdf", ayse).stat().st_size > 0
     assert report_service.class_pdf(tmp_path / "s.pdf", ayse).stat().st_size > 0
     # Öğrenci İşleri tam raporu alır.
     full = report_service.student_preview(sid)
-    assert "BIL203" in full and "BIL205" in full and "Kapsam" not in full
+    assert "BIL203" in full and "BIL205" in full and "Kapsam" not in full and "GNO:" in full

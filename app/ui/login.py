@@ -3,16 +3,12 @@
 from __future__ import annotations
 
 import tkinter as tk
-from pathlib import Path
 from tkinter import messagebox, ttk
 
 from app import config
-from app.demo_data import DemoAccount, demo_accounts
 from app.ui.dialogs import PASSWORD_HINT
 from app.ui.forms import Form, FormField, handle_errors
-from app.ui.theme import (FONT_LABEL, FONT_SMALL, MONO_FAMILY, MUTED, NAVY, NAVY_CONTAINER,
-                          OUTLINE, SURFACE_HIGH, SURFACE_LOW, TEXT, WARNING,
-                          WARNING_CONTAINER)
+from app.ui.theme import FONT_SMALL, NAVY, NAVY_CONTAINER, WARNING, WARNING_CONTAINER
 
 HERO_WIDTH = 460
 CAPS_LOCK = 0x0002  # Tk olay durumu: Caps Lock açık
@@ -31,7 +27,6 @@ ROLE_INFO = (
     ("Öğretmen", "Ders, not, devamsızlık ve döküm işlemlerini yürütür."),
     ("Öğrenci İşleri", "Öğrenci, bölüm ve ders kayıtlarını yönetir."),
 )
-ROW_FONT = (MONO_FAMILY, 9)  # kullanıcı adı / şifre: karakterler net ayırt edilsin
 
 
 def _hero(parent: tk.Misc) -> tk.Frame:
@@ -132,8 +127,7 @@ class LoginView(ttk.Frame):
         self.role = tk.StringVar(value=ROLES[0][0])
         self.hint = tk.StringVar()
         _hero(self)
-        accounts = _panel_accounts(app)
-        card = _card(self, None if accounts else 500)
+        card = _card(self, 500)
         ttk.Label(card, text="Sisteme Giriş", style="SectionCard.TLabel").grid(
             row=0, column=0, columnspan=2, sticky="w")
         ttk.Label(card, text="Kullanıcı Grubu", style="CardField.TLabel").grid(
@@ -165,10 +159,6 @@ class LoginView(ttk.Frame):
                            cursor="hand2")
         forgot.pack(anchor="w", pady=(10, 0))
         forgot.bind("<Button-1>", lambda _e: self._forgot())
-        self.demo_panel = None
-        if accounts:
-            self.demo_panel = DemoPanel(card, accounts, self)
-            self.demo_panel.grid(row=6, column=0, columnspan=2, sticky="ew", pady=(18, 0))
         for entry in (self.user_entry, self.pass_entry):
             entry.bind("<Return>", lambda _e: self.submit())
             entry.bind("<KP_Enter>", lambda _e: self.submit())
@@ -188,16 +178,6 @@ class LoginView(ttk.Frame):
             self.caps_label.grid(row=5, column=1, sticky="w", pady=(4, 0))
         else:
             self.caps_label.grid_remove()
-
-    def fill(self, account: DemoAccount) -> None:
-        """Demo panelinden seçilen hesabı alanlara yazar; Enter ile giriş yapılır."""
-        self.set_role(account.role)
-        self.username.set(account.username)
-        self.password.set(account.password)
-        self.form.clear_errors()
-        self.pass_entry.focus_set()
-        self.pass_entry.icursor("end")
-        self.app.set_status(f"{account.username} seçildi. Giriş için Enter'a basın.")
 
     def _toggle_password(self) -> None:
         self.pass_entry.configure(show="" if self.show_password.get() else "•")
@@ -227,102 +207,6 @@ class LoginView(ttk.Frame):
         if user is not None:
             self.password.set("")
             self.app.login(user)
-
-
-def _panel_accounts(app) -> list[DemoAccount]:
-    """Demo paneli yalnızca demo veritabanında gösterilir; gerçek veritabanı
-    (data/notlar.db) açıkken, içeriği ne olursa olsun asla gösterilmez."""
-    if Path(app.db_path).resolve() == Path(config.DEFAULT_DB_PATH).resolve():
-        return []
-    return demo_accounts(app.db)
-
-
-class _DemoRow(tk.Frame):
-    """Tek hesap satırı: kullanıcı adı, şifre ve "Kopyala". Satıra tıklamak alanları doldurur."""
-
-    def __init__(self, parent, account: DemoAccount, panel: "DemoPanel", name_width: int):
-        super().__init__(parent, background=SURFACE_LOW, cursor="hand2")
-        self.account = account
-        self.columnconfigure(2, weight=1)
-        self._labels = [
-            tk.Label(self, text=account.username, font=ROW_FONT, foreground=TEXT,
-                     background=SURFACE_LOW, anchor="w", cursor="hand2", width=name_width),
-            tk.Label(self, text=account.password, font=ROW_FONT, foreground=MUTED,
-                     background=SURFACE_LOW, anchor="w", cursor="hand2"),
-        ]
-        self._labels[0].grid(row=0, column=0, sticky="w", padx=(4, 6), pady=2)
-        self._labels[1].grid(row=0, column=1, sticky="w", pady=2)
-        copy = tk.Label(self, text="Kopyala", font=FONT_SMALL, foreground=NAVY,
-                        background=SURFACE_LOW, cursor="hand2")
-        copy.grid(row=0, column=2, sticky="e", padx=(6, 4), pady=2)
-        self._labels.append(copy)
-        for widget in (self, *self._labels[:2]):  # satırın tamamı tıklanabilir
-            widget.bind("<Button-1>", lambda _e: panel.pick(account))
-        copy.bind("<Button-1>", lambda _e: panel.copy(account))
-        for widget in (self, *self._labels):
-            widget.bind("<Enter>", lambda _e: self._shade(SURFACE_HIGH))
-            widget.bind("<Leave>", lambda _e: self._shade(SURFACE_LOW))
-
-    def _shade(self, color: str) -> None:
-        self.configure(background=color)
-        for label in self._labels:
-            label.configure(background=color)
-
-
-class DemoPanel(tk.Frame):
-    """Giriş kartının altındaki "Demo Hesapları" kutusu (yalnızca demo modunda).
-
-    Hesaplar demo veritabanından okunur (app.demo_data.demo_accounts); burada
-    sabit hesap yazılmaz. Öğretmenler ve öğrenciler iki sütunda, Öğrenci İşleri
-    hesabı altta listelenir.
-    """
-
-    def __init__(self, parent, accounts: list[DemoAccount], view: LoginView):
-        super().__init__(parent, background=OUTLINE)  # 1 px çerçeve
-        self.view = view
-        self.rows: dict[str, _DemoRow] = {}
-        inner = tk.Frame(self, background=SURFACE_LOW, padx=10, pady=8)
-        inner.pack(fill="both", expand=True, padx=1, pady=1)
-        inner.columnconfigure((0, 1), weight=1)
-        # Yan yana iki sütun (öğretmen/öğrenci) aynı genişliği paylaşır; Öğrenci
-        # İşleri satırı alta, tam genişlikte gelir ve sütunları genişletmez.
-        side_by_side = [a for a in accounts if a.role != "registrar"] or accounts
-        name_width = max(len(a.username) for a in side_by_side)
-        tk.Label(inner, text="Demo Hesapları", font=FONT_LABEL, foreground=TEXT,
-                 background=SURFACE_LOW, anchor="w").grid(row=0, column=0, columnspan=2,
-                                                          sticky="w")
-        tk.Label(inner, text="Bir hesaba tıklayın, alanlar dolar; ardından Enter'a basın.",
-                 font=FONT_SMALL, foreground=MUTED, background=SURFACE_LOW, anchor="w",
-                 wraplength=340, justify="left").grid(row=1, column=0, columnspan=2,
-                                                      sticky="w", pady=(0, 6))
-        groups = (("student", "Öğrenciler", 2, 0), ("teacher", "Öğretmenler", 2, 1),
-                  ("registrar", "Öğrenci İşleri", 3, 0))
-        for role, title, grid_row, column in groups:
-            members = [a for a in accounts if a.role == role]
-            if not members:
-                continue
-            group = tk.Frame(inner, background=SURFACE_LOW)
-            wide = role == "registrar"
-            group.grid(row=grid_row, column=column, columnspan=2 if wide else 1, sticky="new",
-                       padx=(0, 8) if column == 0 and not wide else 0,
-                       pady=(6, 0) if wide else 0)
-            group.columnconfigure(0, weight=1)
-            tk.Label(group, text=title, font=FONT_SMALL, foreground=MUTED,
-                     background=SURFACE_LOW, anchor="w").grid(row=0, column=0, sticky="w",
-                                                              padx=4)
-            width = max(len(a.username) for a in members) if wide else name_width
-            for index, account in enumerate(members):
-                row = _DemoRow(group, account, self, width)
-                row.grid(row=index + 1, column=0, sticky="ew")
-                self.rows[account.username] = row
-
-    def pick(self, account: DemoAccount) -> None:
-        self.view.fill(account)
-
-    def copy(self, account: DemoAccount) -> None:
-        self.clipboard_clear()
-        self.clipboard_append(f"{account.username}	{account.password}")
-        self.view.app.set_status(f"{account.username} kullanıcı adı ve şifresi kopyalandı.")
 
 
 class SetupView(ttk.Frame):

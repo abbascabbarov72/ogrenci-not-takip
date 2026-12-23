@@ -64,7 +64,7 @@ class TeacherHomeTab(ttk.Frame):
             stat_card(stats, "Öğrenci", "-", "Derslerinize kayıtlı", "primary"),
             stat_card(stats, "Ders", "-", "Sorumlu olduğunuz", "primary"),
             stat_card(stats, "Not Kaydı", "-", "Derslerinizde girilen", "primary"),
-            stat_card(stats, "Ortalama GNO", "-", "Derslerinizden, 4'lük", "primary"),
+            stat_card(stats, "Ders Ortalaması", "-", "Derslerinizden, 4'lük", "primary"),
         ]
         for index, widget in enumerate(self.stat_widgets):
             widget.grid(row=0, column=index, sticky="nsew", padx=(0 if index == 0 else 10, 0))
@@ -144,7 +144,7 @@ class GradeReportTab(ttk.Frame):
         ("name", "Ad Soyad", 190, "w"),
         ("department", "Bölüm", 210, "w"),
         ("course", "Ders", 60, "center"),
-        ("gpa", "GNO", 70, "center"),
+        ("gpa", "Ders Ortalaması", 120, "center"),
         ("failed", "Kalan", 60, "center"),
         ("status", "Durum", 90, "center"),
     )
@@ -180,7 +180,8 @@ class GradeReportTab(ttk.Frame):
         holder.columnconfigure(0, weight=1)
         holder.rowconfigure(1, weight=1)
         section_header(
-            holder, "Sınıf Özeti", "GNO ve durum yalnızca sizin derslerinizden hesaplanır"
+            holder, "Sınıf Özeti",
+            "Ders ortalaması (4'lük) ve durum yalnızca sizin derslerinizden hesaplanır"
         ).grid(row=0, column=0, sticky="w", pady=(0, 10))
         container, self.tree = make_tree(holder, self.COLUMNS, height=14)
         container.grid(row=1, column=0, sticky="nsew")

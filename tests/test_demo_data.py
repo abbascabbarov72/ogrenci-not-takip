@@ -9,7 +9,7 @@ import pytest
 import main
 from app.config import DEFAULT_DB_PATH, DEMO_DB_PATH
 from app.database import Database
-from app.demo_data import DEMO_PASSWORD, demo_accounts, is_demo, load_demo_data
+from app.demo_data import DEMO_PASSWORD, is_demo, load_demo_data
 from app.errors import ValidationError
 from app.services.auth_service import AuthService
 from app.services.course_service import CourseService
@@ -106,8 +106,6 @@ def test_demo_accounts_log_in_with_1234(demo_db):
         user = auth.authenticate(f"ogrenci{number}", "1234")
         assert user.is_student and user.student_id
     assert auth.authenticate("ogrenciisleri", "1234").is_registrar
-    assert [a.role_label for a in demo_accounts(demo_db)] == (
-        ["Öğretmen"] * 4 + ["Öğrenci"] * 5 + ["Öğrenci İşleri"])
 
 
 def test_real_accounts_still_require_strong_password(db):

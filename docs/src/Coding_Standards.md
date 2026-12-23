@@ -472,8 +472,8 @@ Her pull request aşağıdaki listeye göre incelenir. İşaretlenmeyen madde va
 
 | Metrik | Sonuç | Durum |
 | --- | --- | --- |
-| Test sayısı | 377 geçti, 0 başarısız | Uyumlu |
-| İş katmanı kapsamı (`app/ui` hariç) | %100 (1.652 satır) | Uyumlu |
+| Test sayısı | 371 geçti, 0 başarısız | Uyumlu |
+| İş katmanı kapsamı (`app/ui` hariç) | %100 (1.631 satır) | Uyumlu |
 | bandit / pip-audit | 0 bulgu / 1 açık: Pillow CVE-2026-137940 (düzeltilmiş sürüm bekleniyor) | Takipte |
 | flake8 | 0 uyarı | Uyumlu |
 | pylint | 10.00 / 10 | Uyumlu |

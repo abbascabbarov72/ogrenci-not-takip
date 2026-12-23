@@ -9,13 +9,11 @@
 """
 
 import random
-from dataclasses import dataclass
 from pathlib import Path
 
-from app.config import ROLE_LABELS
 from app.database import Database
 from app.errors import ValidationError
-from app.services.auth_service import AuthService, verify_password
+from app.services.auth_service import AuthService
 from app.services.course_service import CourseService
 from app.services.department_service import DepartmentService
 from app.services.message_service import MessageService
@@ -403,44 +401,3 @@ def _mark_read(db, rng) -> None:
             db.run("UPDATE message_recipients SET read_at = datetime(?, '+1 day') "
                    "WHERE message_id = ? AND user_id = ?",
                    (row["created_at"], row["message_id"], row["user_id"]))
-
-
-@dataclass(frozen=True)
-class DemoAccount:
-    """Giriş ekranındaki "Demo Hesapları" panelinde gösterilen bir hesap."""
-
-    role: str  # "teacher" | "student" | "registrar"
-    username: str
-    password: str
-    full_name: str
-
-    @property
-    def role_label(self) -> str:
-        return ROLE_LABELS.get(self.role, self.role)
-
-
-PANEL_LIMITS = (("teacher", 4), ("student", 5), ("registrar", 1))
-
-
-def demo_accounts(db: Database) -> list[DemoAccount]:
-    """Giriş ekranında gösterilecek demo hesapları, veritabanından okunur.
-
-    Yalnızca demo veritabanında dolu döner. Her hesap için saklanan parola özeti
-    demo şifresiyle doğrulanır; şifresi değiştirilmiş hesaplar gösterilmez, yerine
-    sıradaki geçerli hesap gelir. Giriş yapılmaz (last_login değişmez).
-    En fazla 4 öğretmen, 5 öğrenci ve 1 Öğrenci İşleri hesabı, oluşturulma sırasıyla döner.
-    """
-    if not is_demo(db):
-        return []
-    accounts = []
-    for role, limit in PANEL_LIMITS:
-        found = 0
-        for row in db.query("SELECT username, password_hash, full_name FROM users "
-                            "WHERE role = ? ORDER BY id", (role,)):
-            if found == limit:
-                break
-            if verify_password(DEMO_PASSWORD, row["password_hash"]):
-                accounts.append(DemoAccount(role, row["username"], DEMO_PASSWORD,
-                                            row["full_name"]))
-                found += 1
-    return accounts

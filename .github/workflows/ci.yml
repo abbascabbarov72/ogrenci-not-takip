@@ -44,7 +44,7 @@ jobs:
       - name: Arayüz katmanı kapsamı (GUI testleri)
         if: runner.os == 'Linux' && matrix.python-version == '3.12'
         run: >
-          xvfb-run -a python -m pytest tests/test_gui.py tests/test_demo_login_panel.py
+          xvfb-run -a python -m pytest tests/test_gui.py tests/test_login_view.py
           tests/test_demo_data.py --cov=app/ui --cov-config=.coveragerc-ui --cov-report=term
 
   quality:

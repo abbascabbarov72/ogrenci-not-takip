@@ -255,7 +255,6 @@ def test_real_database_requires_strong_password_accounts(tmp_path):
     AuthService(db).create_teacher("hoca", "Gerçek Hoca", PW)
     win = _open(db, path)
     try:
-        assert win.login_view.demo_panel is None
         _login(win, "hoca", PW)
         assert win.current_user.username == "hoca"
     finally:

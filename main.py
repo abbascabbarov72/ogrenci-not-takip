@@ -1,7 +1,7 @@
 """Öğrenci Not Takip Sistemi - giriş noktası.
 
 Kullanım:
-    python main.py                                    # demo (data/demo.db) + demo hesapları
+    python main.py                                    # demo veritabanı (data/demo.db)
     python main.py --real                             # gerçek veritabanı (data/notlar.db)
     python main.py --demo --db data/demo.db           # demo; var olan veriler korunur
     python main.py --demo --db data/demo.db --reset-demo   # demo verisini sıfırla
@@ -36,7 +36,7 @@ def build_parser() -> argparse.ArgumentParser:
     mode.add_argument(
         "--real",
         action="store_true",
-        help="Gerçek veritabanını (data/notlar.db) açar; demo hesapları gösterilmez",
+        help="Gerçek veritabanını (data/notlar.db) açar",
     )
     parser.add_argument(
         "--reset-demo",

@@ -6,6 +6,10 @@ title Ogrenci Not Takip - Baslat
 rem Proje klasorune gec (bosluk ve Turkce karakterli yollar icin tirnakli).
 cd /d "%~dp0"
 
+rem Zip'in icinden acilirsa yalnizca bu dosya gecici klasore cikar; digerleri eksik kalir.
+if not exist "%~dp0main.py" goto notextracted
+if not exist "%~dp0requirements.txt" goto notextracted
+
 set "VENV_DIR=%~dp0.venv"
 set "VENV_PY=%VENV_DIR%\Scripts\python.exe"
 set "STAMP=%VENV_DIR%\requirements.installed"
@@ -68,3 +72,15 @@ rem 4) Uygulamayi demo veritabaniyla ac (data\demo.db). Ek parametreler aktarili
 "%VENV_PY%" "%~dp0main.py" --demo %*
 if errorlevel 1 pause
 endlocal
+exit /b
+
+:notextracted
+echo.
+echo [UYARI] Bu dosya zip'in icinden acildi, proje dosyalari bulunamadi.
+echo.
+echo   1. Bu pencereyi kapatin.
+echo   2. Zip dosyasina sag tiklayip "Tumunu ayikla" veya "Klasore cikar" secin.
+echo   3. Cikan klasordeki BASLAT.bat dosyasina cift tiklayin.
+echo.
+pause
+exit /b 1

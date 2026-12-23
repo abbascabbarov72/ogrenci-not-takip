@@ -32,7 +32,7 @@ Tkinter Python ile birlikte gelir. Linux'ta gerekirse `sudo apt install python3-
 
    | Amaç | Komut |
    | --- | --- |
-   | Demo verilerle denemek | `python main.py --demo` |
+   | Demo verilerle denemek | `BASLAT.bat` dosyasına çift tıklama (kurulumu da yapar) veya `python main.py --demo` |
    | Gerçek kullanım | `python main.py --real` veya `calistir.bat` dosyasına çift tıklama |
 
 İlk açılışta `data/` ve `cikti/` klasörleri otomatik oluşturulur.
@@ -41,6 +41,7 @@ Tkinter Python ile birlikte gelir. Linux'ta gerekirse `sudo apt install python3-
 
 | Sorun | Çözüm |
 | --- | --- |
+| `BASLAT.bat` "zip'in icinden acildi" diyor | Zip'e sağ tıklayıp **Tümünü ayıkla** deyin, çıkan klasördeki `BASLAT.bat`'a çift tıklayın. |
 | `python` tanınmıyor | Python'u PATH seçeneğiyle yeniden kurun veya `py` komutunu kullanın. |
 | `Activate.ps1` çalışmıyor | `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` |
 | PDF'te Türkçe karakter bozuk | Sistemde Arial, Segoe UI veya DejaVu Sans fontu olmalıdır. |

@@ -64,7 +64,9 @@ python -m pip install -r requirements.txt
 python main.py --demo
 ```
 
-Alternatif olarak `calistir.bat` dosyasına çift tıklayabilirsiniz.
+Windows'ta en kolay yol: zip'i bir klasöre çıkarıp `BASLAT.bat` dosyasına çift tıklamak. Gerekli
+paketleri ilk açılışta kendisi kurar ve demo veritabanını açar. Zip'in içinden (WinRAR penceresinden)
+çalıştırmayın. `calistir.bat` ise gerçek (boş) veritabanını açar.
 
 ### Komut satırı seçenekleri
 
@@ -185,7 +187,8 @@ GNO = Σ(harf katsayısı × ders kredisi) / Σ(ders kredisi)
 ```
 ogrenci-not-takip/
 ├── main.py                     # Giriş noktası (argparse, DB açılışı, Tk penceresi)
-├── calistir.bat                # Windows için çift tıkla çalıştırma
+├── BASLAT.bat                  # Çift tıkla kur ve demo veritabanıyla aç
+├── calistir.bat                # Çift tıkla gerçek veritabanıyla aç
 ├── requirements.txt            # Çalışma zamanı: fpdf2, openpyxl
 ├── requirements-dev.txt        # Test ve kalite araçları
 ├── pytest.ini, .flake8, .pylintrc, .coveragerc, .coveragerc-ui

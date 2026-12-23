@@ -64,7 +64,7 @@ class TeacherHomeTab(ttk.Frame):
             stat_card(stats, "Öğrenci", "-", "Derslerinize kayıtlı", "primary"),
             stat_card(stats, "Ders", "-", "Sorumlu olduğunuz", "primary"),
             stat_card(stats, "Not Kaydı", "-", "Derslerinizde girilen", "primary"),
-            stat_card(stats, "Ortalama GNO", "-", "4'lük sistem", "primary"),
+            stat_card(stats, "Ortalama GNO", "-", "Derslerinizden, 4'lük", "primary"),
         ]
         for index, widget in enumerate(self.stat_widgets):
             widget.grid(row=0, column=index, sticky="nsew", padx=(0 if index == 0 else 10, 0))
@@ -179,9 +179,9 @@ class GradeReportTab(ttk.Frame):
         holder = grid_card(self, 2, 0, sticky="nsew")
         holder.columnconfigure(0, weight=1)
         holder.rowconfigure(1, weight=1)
-        section_header(holder, "Sınıf Özeti", "Öğrenci bazında GNO ve başarı durumu").grid(
-            row=0, column=0, sticky="w", pady=(0, 10)
-        )
+        section_header(
+            holder, "Sınıf Özeti", "GNO ve durum yalnızca sizin derslerinizden hesaplanır"
+        ).grid(row=0, column=0, sticky="w", pady=(0, 10))
         container, self.tree = make_tree(holder, self.COLUMNS, height=14)
         container.grid(row=1, column=0, sticky="nsew")
 
@@ -190,7 +190,8 @@ class GradeReportTab(ttk.Frame):
 
     def _reload(self) -> None:
         try:
-            rows = self.app.grade_service.class_summary()
+            teacher = self.app.scope_teacher()
+            rows = self.app.grade_service.class_summary(teacher.id if teacher else None)
         except AppError as exc:
             show_error(self, exc)
             return
@@ -228,7 +229,7 @@ class GradeReportTab(ttk.Frame):
             service = self.app.report_service
             writers = {"pdf": service.class_pdf, "csv": service.class_csv,
                        "xlsx": service.class_xlsx}
-            target = writers[extension](Path(path))
+            target = writers[extension](Path(path), self.app.scope_teacher())
         except (AppError, OSError) as exc:
             show_error(self, exc, "Rapor kaydedilemedi")
             return

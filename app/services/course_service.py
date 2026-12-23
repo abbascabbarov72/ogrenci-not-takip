@@ -108,15 +108,18 @@ class CourseService:
             )
         return [Course.from_row(row) for row in rows]
 
-    def semesters(self) -> list[str]:
+    def semesters(self, teacher_id=None) -> list[str]:
+        """Derslerde geçen dönemler; öğretmen verilirse yalnızca onun derslerinden."""
         rows = self.db.query(
-            "SELECT DISTINCT semester FROM courses WHERE semester <> '' ORDER BY semester"
+            """SELECT DISTINCT semester FROM courses
+               WHERE semester <> '' AND (? IS NULL OR teacher_id = ?) ORDER BY semester""",
+            (teacher_id, teacher_id),
         )
         return [row["semester"] for row in rows]
 
     def for_teacher(self, teacher_id, semester: str = "") -> list[Course]:
-        """Öğretmenin dersleri: kendisine atanmış dersler ve henüz sorumlusu olmayanlar."""
-        sql = "SELECT * FROM courses WHERE (teacher_id = ? OR teacher_id IS NULL)"
+        """Yalnızca öğretmene atanmış dersler (None: henüz sorumlusu olmayanlar)."""
+        sql = "SELECT * FROM courses WHERE teacher_id IS ?"
         params: list = [teacher_id]
         if semester:
             sql += " AND semester = ?"

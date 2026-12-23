@@ -227,7 +227,7 @@ class CoursePicker(ttk.Frame):
     def refresh(self) -> None:
         app = self.flow.app
         try:
-            semesters = app.course_service.semesters()
+            semesters = app.course_service.semesters(self.flow.teacher_id)
             courses = app.course_service.for_teacher(self.flow.teacher_id, self.flow.semester)
             counts = app.enrollment_service.counts_by_course()
             closed = {item.name for item in app.semester_service.list() if item.closed}

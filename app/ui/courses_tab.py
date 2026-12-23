@@ -188,6 +188,9 @@ class CoursesTab(ttk.Frame):
         for teacher in self.app.auth_service.teachers():
             self.teachers[f"{teacher.full_name} ({teacher.username})"] = teacher.id
         self.teacher_combo["values"] = list(self.teachers)
+        # Dersi başka öğretmene yalnızca Öğrenci İşleri atayabilir.
+        self.teacher_combo.configure(
+            state="readonly" if self.app.scope_teacher() is None else "disabled")
         semesters = list(SEMESTERS) + [s for s in self.service.semesters() if s not in SEMESTERS]
         self.semester_combo["values"] = semesters
         if self.selected_id is None:
@@ -197,6 +200,9 @@ class CoursesTab(ttk.Frame):
     def _reload(self) -> None:
         try:
             courses = self.service.list(self.search_var.get())
+            teacher = self.app.scope_teacher()
+            if teacher is not None:  # öğretmen yalnızca kendi derslerini görür
+                courses = [course for course in courses if course.teacher_id == teacher.id]
         except AppError as exc:
             show_error(self, exc)
             return

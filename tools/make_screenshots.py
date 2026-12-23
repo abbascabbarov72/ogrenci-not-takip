@@ -78,6 +78,7 @@ def capture_tab(name: str, filename: str) -> Path | None:
         "notlar": "grades",
         "devamsizlik": "attendance",
         "not_dokumu": "report",
+        "raporlar": "reports",
         "mesajlar": "messages",
     }
     student_pages = {

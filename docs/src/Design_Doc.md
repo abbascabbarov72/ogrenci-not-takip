@@ -47,7 +47,7 @@ bir araya getirir. Veri yerel SQLite dosyasında tutulur; internet veya sunucu g
 | Dönem kapanışı (v2.1) | `SemesterService`, `GradesTab` | Dönem filtresi, not kilidi |
 | Devamsızlık (v2.1) | `AttendanceService`, `AttendanceTab` | Haftalık yoklama, DZ işaretleme |
 | Veri yönetimi | `Database`, `demo_data.py` | Şema, sürüm geçişi, transaction, yedek, demo |
-| Kalite | `tests/`, CI | 371 test, %100 iş katmanı kapsamı, statik analiz, güvenlik taraması |
+| Kalite | `tests/`, CI | 376 test, %100 iş katmanı kapsamı, statik analiz, güvenlik taraması |
 
 ## 2.3 Bağlam Diyagramı
 
@@ -231,8 +231,8 @@ def weighted_average(items):
 | `list_by_student` | `student_id` | `list[Grade]` | Ders kodu + sınav türü sırası |
 | `list_by_course` | `course_id` | `list[Grade]` | Puana göre azalan |
 | `count` | - | `int` | Toplam not |
-| `student_report` | `student_id` | `StudentReport` | Derslere göre grupla, hesapla |
-| `class_summary` | - | `list[ClassSummary]` | Her öğrenci için karne özeti |
+| `student_report` | `student_id`, `teacher_id=None` | `StudentReport` | Derslere göre grupla, hesapla |
+| `class_summary` | `teacher_id=None` | `list[ClassSummary]` | Her öğrenci için karne özeti; öğretmen verilirse yalnızca onun dersleri ve öğrencileri |
 
 `student_report` akışı:
 
@@ -855,6 +855,7 @@ Güvenlik kontrol listesi, bandit bulguları ve yapılan düzeltmeler `docs/guve
 | FR-69 – FR-73 | `AttendanceService`, `AttendanceTab` | `test_attendance.py` |
 | FR-74 – FR-77 | `excel_export.py`, `ReportService` | `test_excel_export.py` |
 | FR-78 – FR-84 | `DepartmentService`, `AuthService`, `departments_tab.py`, `login.py` | `test_registrar.py`, `test_gui.py` |
+| FR-85 – FR-86 | `CourseService.for_teacher`, `GradeService.class_summary`, `ReportService`, `students_tab.py`, `app_window.py` | `test_teacher_scope.py`, `test_gui.py` |
 
 ## 12.3 Sözlük
 

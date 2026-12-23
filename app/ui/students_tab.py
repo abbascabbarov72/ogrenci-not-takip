@@ -34,6 +34,7 @@ class StudentsTab(ttk.Frame):
         self.search_var = tk.StringVar()
         self.count_var = tk.StringVar(value="0 öğrenci")
         self.account_var = tk.StringVar(value="Öğrenci seçilmedi")
+        self.hint_var = tk.StringVar()
         self._build()
         self.search_var.trace_add("write", lambda *_: self._reload())
 
@@ -77,8 +78,11 @@ class StudentsTab(ttk.Frame):
 
         footer = ttk.Frame(card, style="Card.TFrame")
         footer.grid(row=2, column=0, sticky="ew", pady=(12, 0))
-        form_actions(footer, self._on_add, self._on_update, self._on_delete,
-                     self._clear_form).pack(side="left")
+        actions = form_actions(footer, self._on_add, self._on_update, None, self._clear_form)
+        actions.pack(side="left")
+        # Yalnızca Öğrenci İşleri görür; bkz. _apply_permissions.
+        self.delete_button = ttk.Button(actions, text="Sil", style="Danger.TButton",
+                                        command=self._on_delete)
         account = ttk.Frame(footer, style="Card.TFrame")
         account.pack(side="right")
         ttk.Label(account, text="Portal hesabı:", style="CardField.TLabel").pack(side="left")
@@ -96,14 +100,27 @@ class StudentsTab(ttk.Frame):
         toolbar.grid(row=0, column=0, sticky="ew", pady=(0, 10))
         ttk.Label(toolbar, text="Ara:", style="Card.TLabel").pack(side="left")
         ttk.Entry(toolbar, textvariable=self.search_var, width=32).pack(side="left", padx=(8, 0))
-        ttk.Label(
-            toolbar,
-            text="İpucu: Güncelleme veya silme işlemi için listeden bir öğrenci seçin.",
-            style="CardMuted.TLabel",
-        ).pack(side="right")
+        ttk.Label(toolbar, textvariable=self.hint_var, style="CardMuted.TLabel").pack(
+            side="right")
         container, self.tree = make_tree(listing, self.COLUMNS, height=13)
         container.grid(row=1, column=0, sticky="nsew")
         self.tree.bind("<<TreeviewSelect>>", self._on_select)
+
+    # ----------------------------------------------------------------- yetki
+    def can_delete(self) -> bool:
+        """Öğrenci silmek notları da sildiği için yalnızca Öğrenci İşleri yapabilir."""
+        user = self.app.current_user
+        return user is not None and user.is_registrar
+
+    def _apply_permissions(self) -> None:
+        if self.can_delete():
+            self.delete_button.pack(side="left", padx=(24, 0))
+            self.hint_var.set("İpucu: Güncelleme veya silme işlemi için listeden bir "
+                              "öğrenci seçin.")
+        else:
+            self.delete_button.pack_forget()
+            self.hint_var.set("İpucu: Güncellemek için listeden bir öğrenci seçin. "
+                              "Silme işlemini Öğrenci İşleri yapar.")
 
     # --------------------------------------------------------------- eylemler
     def _values(self) -> dict:
@@ -125,6 +142,9 @@ class StudentsTab(ttk.Frame):
             self.app.notify_change(f"Öğrenci güncellendi: {student.full_name}")
 
     def _on_delete(self) -> None:
+        if not self.can_delete():
+            show_error(self, AppError("Öğrenci silme yetkisi yalnızca Öğrenci İşleri'ndedir."))
+            return
         if self.selected_id is None:
             messagebox.showinfo("Seçim gerekli", "Önce listeden bir öğrenci seçin.", parent=self)
             return
@@ -209,6 +229,7 @@ class StudentsTab(ttk.Frame):
 
     # ----------------------------------------------------------------- yenile
     def refresh(self) -> None:
+        self._apply_permissions()
         self.department_combo["values"] = self.service.departments()
         self._reload()
 

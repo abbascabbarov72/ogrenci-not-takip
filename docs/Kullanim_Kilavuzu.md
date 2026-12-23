@@ -69,8 +69,13 @@ Tkinter Python ile birlikte gelir. Linux'ta gerekirse `sudo apt install python3-
 1. **Öğrenciler** sekmesinde öğrenci numarası, ad, soyad, bölüm ve sınıf girip **Ekle**'ye basın.
 2. Öğrencinin portal hesabı için listeden seçip **Hesap Oluştur** (veya **Şifre Sıfırla**)
    düğmesini kullanın; kullanıcı adı öğrenci numarasıdır.
-3. **Dersler** sekmesinde ders kodu, ad, kredi (1-10) ve dönemi girin.
+3. **Dersler** sekmesinde ders kodu, ad, kredi (1-10) ve dönemi girin. Listede yalnızca
+   sorumlusu olduğunuz dersler görünür; eklediğiniz ders size atanır.
 4. Öğrencileri derse kaydedin; not girilen öğrenci derse kendiliğinden kayıtlı sayılır.
+
+Öğrenci **silme** yetkisi yalnızca Öğrenci İşleri'ndedir. Not Dökümü ve Raporlar da yalnızca
+sizin derslerinizi ve o derslerin öğrencilerini kapsar; GNO bu derslerden hesaplanır ve
+dosyada "Kapsam" satırıyla belirtilir. Tam karneyi Öğrenci İşleri verir.
 
 ### 3.2 Not girişi
 

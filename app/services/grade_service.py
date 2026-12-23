@@ -179,7 +179,8 @@ class GradeService:
         return int(row["total"]) if row else 0
 
     # ------------------------------------------------------------- hesaplama
-    def student_report(self, student_id) -> StudentReport:
+    def student_report(self, student_id, teacher_id=None) -> StudentReport:
+        """Öğrencinin ders sonuçları; öğretmen verilirse yalnızca onun dersleri sayılır."""
         row = self.db.query_one("SELECT * FROM students WHERE id = ?", (student_id,))
         if row is None:
             raise NotFoundError("Öğrenci bulunamadı.")
@@ -190,9 +191,9 @@ class GradeService:
                       c.code AS course_code, c.name AS course_name, c.credit AS credit
                FROM grades g
                JOIN courses c ON c.id = g.course_id
-               WHERE g.student_id = ?
+               WHERE g.student_id = ? AND (? IS NULL OR c.teacher_id = ?)
                ORDER BY c.code, g.exam_type""",
-            (student_id,),
+            (student_id, teacher_id, teacher_id),
         )
 
         grouped: dict[int, dict] = {}
@@ -239,11 +240,27 @@ class GradeService:
             total_credit=sum(course.credit for course in courses),
         )
 
-    def class_summary(self) -> list[ClassSummary]:
-        students = self.db.query("SELECT id, student_no FROM students ORDER BY student_no")
+    def students_of_teacher(self, teacher_id) -> list[Student]:
+        """Öğretmenin en az bir dersine kayıtlı öğrenciler."""
+        rows = self.db.query(
+            """SELECT * FROM students WHERE id IN (
+                   SELECT e.student_id FROM enrollments e
+                   JOIN courses c ON c.id = e.course_id WHERE c.teacher_id = ?)
+               ORDER BY student_no""",
+            (teacher_id,),
+        )
+        return [Student.from_row(row) for row in rows]
+
+    def class_summary(self, teacher_id=None) -> list[ClassSummary]:
+        """Sınıf özeti; öğretmen verilirse kendi öğrencileri ve kendi dersleriyle sınırlı."""
+        if teacher_id is None:
+            students = self.db.query("SELECT id, student_no FROM students ORDER BY student_no")
+        else:
+            students = [{"id": s.id, "student_no": s.student_no}
+                        for s in self.students_of_teacher(teacher_id)]
         summaries: list[ClassSummary] = []
         for row in students:
-            report = self.student_report(row["id"])
+            report = self.student_report(row["id"], teacher_id)
             summaries.append(
                 ClassSummary(
                     student_id=int(row["id"]),
@@ -347,7 +364,7 @@ class GradeService:
                FROM grades g
                JOIN courses c ON c.id = g.course_id
                JOIN students s ON s.id = g.student_id
-               WHERE c.teacher_id = ? OR c.teacher_id IS NULL
+               WHERE c.teacher_id = ?
                ORDER BY g.exam_date DESC, g.id DESC
                LIMIT ?""",
             (teacher_id, int(limit)),
@@ -358,20 +375,16 @@ class GradeService:
         # Sorgular sabit metindir; kullanıcı değeri yalnızca ? parametresiyle gider.
         courses = self.db.query_one(
             "SELECT COUNT(*) AS total FROM courses c "
-            "WHERE c.teacher_id = ? OR c.teacher_id IS NULL",
+            "WHERE c.teacher_id = ?",
             (teacher_id,),
         )["total"]
-        students = self.db.query(
-            "SELECT DISTINCT e.student_id FROM enrollments e JOIN courses c "
-            "ON c.id = e.course_id WHERE c.teacher_id = ? OR c.teacher_id IS NULL",
-            (teacher_id,),
-        )
+        students = self.students_of_teacher(teacher_id)
         grades = self.db.query_one(
             "SELECT COUNT(*) AS total FROM grades g JOIN courses c ON c.id = g.course_id "
-            "WHERE c.teacher_id = ? OR c.teacher_id IS NULL",
+            "WHERE c.teacher_id = ?",
             (teacher_id,),
         )["total"]
-        gpas = [self.student_report(r["student_id"]).gpa for r in students]
+        gpas = [self.student_report(s.id, teacher_id).gpa for s in students]
         gpas = [value for value in gpas if value is not None]
         return {
             "students": len(students),

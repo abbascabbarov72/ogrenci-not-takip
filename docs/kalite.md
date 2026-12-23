@@ -101,14 +101,15 @@ max-positional-arguments = 8
 | `test_students.py`, `test_courses.py` | 18 + 18 | CRUD, arama, doğrulama |
 | `test_demo_data.py` | 16 | Demo veritabanı |
 | `test_semesters.py` | 13 | Dönem kapanışı, tetikleyiciler |
-| `test_gui.py` | 16 | Otomatik arayüz testleri |
+| `test_gui.py` | 18 | Otomatik arayüz testleri |
 | `test_registrar.py` | 15 | Öğrenci İşleri, bölümler, şema sürüm 5 |
 | `test_messages.py` | 10 | Mesajlaşma, ders kaydı |
 | `test_reports.py`, `test_grade_sheet.py` | 9 + 9 | PDF/CSV, toplu not |
 | `test_demo_login_panel.py` | 8 | Giriş ekranı demo paneli |
 | `test_database.py`, `test_migration.py`, `test_excel_export.py` | 6 + 5 + 5 | Şema, geçiş, Excel |
+| `test_teacher_scope.py` | 3 | Öğretmenin yalnızca kendi derslerini görmesi |
 | `test_integration.py`, `test_performance.py` | 3 + 1 | Uçtan uca, performans |
-| **Toplam** | **371** | |
+| **Toplam** | **376** | |
 
 ## CI Kapısı
 

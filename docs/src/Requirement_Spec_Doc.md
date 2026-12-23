@@ -131,7 +131,7 @@ Dokümanın izleyen bölümleri şu yapıdadır:
 | FR-02 | Sistem öğrencileri numaraya göre sıralı listelemelidir. | Must | Liste öğrenci numarasına göre artan sırada gelir. | TC-STU-11 |
 | FR-03 | Kullanıcı numara, ad, soyad, bölüm veya e-posta ile arama yapabilmelidir. | Must | Yazılan metin her alanda `LIKE` ile aranır; sonuç anında güncellenir. | TC-STU-11 |
 | FR-04 | Kullanıcı seçili öğrenciyi güncelleyebilmelidir. | Must | Değişiklikler kaydedilir, liste ve form tutarlı kalır. | TC-STU-07 |
-| FR-05 | Kullanıcı seçili öğrenciyi silebilmelidir. | Must | Onay sonrası öğrenci ve ilişkili notları silinir. | TC-STU-10, TC-DB-04 |
+| FR-05 | Öğrenci İşleri seçili öğrenciyi silebilmelidir. | Must | Onay sonrası öğrenci ve ilişkili notları silinir. | TC-STU-10, TC-DB-04 |
 | FR-06 | Öğrenci numarası benzersiz olmalıdır. | Must | Aynı numarayla ikinci kayıt reddedilir, Türkçe hata gösterilir. | TC-STU-03, TC-STU-08 |
 | FR-07 | Girdi alanları biçim ve uzunluk açısından doğrulanmalıdır. | Must | Boş ad, geçersiz numara veya geçersiz e-posta kaydedilmez. | TC-STU-04, TC-STU-05, TC-STU-06 |
 | FR-08 | Öğrenci numarasındaki baştaki/sondaki boşluklar temizlenmelidir. | Should | `" 2026001 "` girdisi `"2026001"` olarak kaydedilir. | TC-STU-02 |
@@ -293,6 +293,8 @@ Dokümanın izleyen bölümleri şu yapıdadır:
 | FR-82 | Girişte hesap türü seçilmeli; hesap başka türdeyse giriş reddedilmelidir. | Must | Doğru tür mesajda belirtilir; bu bilgi yalnızca şifre doğruysa verilir. | `test_registrar.py`, `test_gui.py` |
 | FR-83 | Giriş ekranı Caps Lock açıkken uyarı göstermelidir. | Could | Şifre alanı altında "Caps Lock açık". | manuel |
 | FR-84 | Öğrenci İşleri öğrenciyi derse kaydedebilmeli ve kayıttan çıkarabilmelidir. | Must | Birden fazla öğrenci birlikte işlenir; notu olan öğrenci çıkarılamaz ve neden bildirilir. | `test_gui.py` |
+| FR-85 | Öğretmen öğrenci silememelidir. | Must | "Sil" düğmesi öğretmende görünmez; işlem yalnızca Öğrenci İşleri'nde çalışır. | `test_gui.py` |
+| FR-86 | Öğretmen yalnızca sorumlusu olduğu dersleri, bu derslerin öğrencilerini ve sonuçlarını görmelidir. | Must | Ders listeleri, istatistikler ve raporlar başka öğretmenin dersini içermez; raporda kapsam belirtilir. | `test_teacher_scope.py`, `test_gui.py` |
 
 # 4. İşlevsel Olmayan Gereksinimler
 
@@ -651,6 +653,7 @@ Not ekranının 1. adımında dönem seçildiğinde dönem durumu ("açık" / "K
 | FR-69 – FR-73 (Devamsızlık) | 4.3.9, 5.2 | `test_attendance.py`, `test_integration.py` | Karşılandı |
 | FR-74 – FR-77 (Excel) | 4.7 | `test_excel_export.py`, `test_security.py` | Karşılandı |
 | FR-78 – FR-84 (Öğrenci İşleri, giriş türü) | 4.3.5, 5.2 | `test_registrar.py`, `test_gui.py` | Karşılandı |
+| FR-85 – FR-86 (Öğretmen yetki kapsamı) | 4.3.5, 5.2 | `test_teacher_scope.py`, `test_gui.py` | Karşılandı |
 | NFR-01 – NFR-24 | 3, 7, 8 | Ölçüm, `test_performance.py`, `test_security.py`, CI | Karşılandı |
 
 # 9. Kabul Kriterleri

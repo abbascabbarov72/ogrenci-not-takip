@@ -130,11 +130,12 @@ class ReportsTab(ttk.Frame):
         self._update_preview()
 
     def _update_preview(self) -> None:
+        teacher = self.app.scope_teacher()
         try:
             if self.current_student_id is None:
-                text = self.service.class_preview()
+                text = self.service.class_preview(teacher)
             else:
-                text = self.service.student_preview(self.current_student_id)
+                text = self.service.student_preview(self.current_student_id, teacher)
         except AppError as exc:
             show_error(self, exc)
             return
@@ -165,7 +166,7 @@ class ReportsTab(ttk.Frame):
         try:
             writers = {"pdf": self.service.student_pdf, "csv": self.service.student_csv,
                        "xlsx": self.service.student_xlsx}
-            target = writers[extension](student.id, path)
+            target = writers[extension](student.id, path, self.app.scope_teacher())
         except (AppError, OSError) as exc:
             show_error(self, exc, "Rapor kaydedilemedi")
             return
@@ -187,7 +188,7 @@ class ReportsTab(ttk.Frame):
         try:
             writers = {"pdf": self.service.class_pdf, "csv": self.service.class_csv,
                        "xlsx": self.service.class_xlsx}
-            target = writers[extension](path)
+            target = writers[extension](path, self.app.scope_teacher())
         except (AppError, OSError) as exc:
             show_error(self, exc, "Rapor kaydedilemedi")
             return
@@ -220,10 +221,16 @@ class ReportsTab(ttk.Frame):
 
     # ----------------------------------------------------------------- yenile
     def refresh(self) -> None:
+        teacher = self.app.scope_teacher()
         try:
-            students = self.student_service.list()
-            courses = self.course_service.count()
-            grades = self.grade_service.count()
+            if teacher is not None:
+                students = self.grade_service.students_of_teacher(teacher.id)
+                stats = self.grade_service.teacher_stats(teacher.id)
+                courses, grades = stats["courses"], stats["grades"]
+            else:
+                students = self.student_service.list()
+                courses = self.course_service.count()
+                grades = self.grade_service.count()
         except AppError as exc:
             show_error(self, exc)
             return

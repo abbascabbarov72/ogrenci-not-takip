@@ -351,3 +351,53 @@ def test_registrar_enrolls_and_unenrolls_students(window, monkeypatch):
     assert errors and "notları var" in str(errors[0])
     tab.search_var.set("zzzz-yok")
     assert not tab.others_tree.get_children() and not tab.enrolled_tree.get_children()
+
+
+def test_only_registrar_can_delete_students(window, monkeypatch):
+    from tkinter import messagebox  # pylint: disable=import-outside-toplevel
+
+    monkeypatch.setattr(messagebox, "askyesno", lambda *a, **k: True)
+    errors = []
+    monkeypatch.setattr(messagebox, "showerror", lambda *a, **k: errors.append(a))
+    tab, service = window.students_tab, window.student_service
+    student = service.list()[0]
+
+    def select_and_delete():
+        window.show_page("students")
+        tab.tree.selection_set(str(student.id))
+        tab._on_select()  # pylint: disable=protected-access
+        tab._on_delete()  # pylint: disable=protected-access
+
+    _login(window, "ogretmen1")
+    select_and_delete()
+    assert tab.delete_button.winfo_manager() == ""  # düğme öğretmende görünmez
+    assert errors and "Öğrenci İşleri" in str(errors[0])
+    assert service.get(student.id).id == student.id
+    window.logout()
+
+    _login(window, "ogrenciisleri")
+    select_and_delete()
+    assert tab.delete_button.winfo_manager() == "pack"
+    assert len(errors) == 1
+    assert student.id not in {s.id for s in service.list()}
+
+
+def test_teacher_sees_only_own_courses(window):
+    def codes(tab):
+        return {tab.tree.item(iid, "values")[0] for iid in tab.tree.get_children()}
+
+    user = _login(window, "ogretmen1") or window.current_user
+    own = {course.code for course in window.course_service.for_teacher(user.id)}
+    everything = {course.code for course in window.course_service.list()}
+    assert own and own < everything
+    window.show_page("courses")
+    assert codes(window.courses_tab) == own
+    assert "disabled" in window.courses_tab.teacher_combo.state()
+    window.show_page("reports")
+    assert "Yalnızca" in window.reports_tab.preview.get("1.0", "end")
+    window.logout()
+
+    _login(window, "ogrenciisleri")
+    window.show_page("courses")
+    assert codes(window.courses_tab) == everything
+    assert "disabled" not in window.courses_tab.teacher_combo.state()

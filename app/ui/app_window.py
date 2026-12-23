@@ -209,6 +209,11 @@ class AppWindow(tk.Tk):
         for key, _label in self.role_pages():  # menü sırası role göre
             self.teacher_nav_buttons[key].pack(side="left")
 
+    def scope_teacher(self):
+        """Ders ve raporların sınırlanacağı öğretmen; Öğrenci İşleri'nde None (hepsi)."""
+        user = self.current_user
+        return user if user is not None and user.is_teacher else None
+
     def login(self, user) -> None:
         self.current_user = user
         self.user_var.set(f"{user.full_name}  ·  {user.role_label}")

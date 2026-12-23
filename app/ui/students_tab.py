@@ -103,15 +103,18 @@ class StudentsTab(ttk.Frame):
         listing = grid_card(self, 2, 0, sticky="nsew")
         listing.columnconfigure(0, weight=1)
         listing.rowconfigure(1, weight=1)
+        self._build_search_bar(listing)
+        container, self.tree = make_tree(listing, self.COLUMNS, height=13)
+        container.grid(row=1, column=0, sticky="nsew")
+        self.tree.bind("<<TreeviewSelect>>", self._on_select)
+
+    def _build_search_bar(self, listing) -> None:
         toolbar = ttk.Frame(listing, style="Card.TFrame")
         toolbar.grid(row=0, column=0, sticky="ew", pady=(0, 10))
         ttk.Label(toolbar, text="Ara:", style="Card.TLabel").pack(side="left")
         ttk.Entry(toolbar, textvariable=self.search_var, width=32).pack(side="left", padx=(8, 0))
         ttk.Label(toolbar, textvariable=self.hint_var, style="CardMuted.TLabel").pack(
             side="right")
-        container, self.tree = make_tree(listing, self.COLUMNS, height=13)
-        container.grid(row=1, column=0, sticky="nsew")
-        self.tree.bind("<<TreeviewSelect>>", self._on_select)
 
     # ----------------------------------------------------------------- yetki
     def can_manage(self) -> bool:

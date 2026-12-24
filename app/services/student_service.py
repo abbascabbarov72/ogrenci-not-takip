@@ -20,6 +20,12 @@ STUDENT_NO_RE = r"^[0-9A-Za-z_-]{3,20}$"
 DUPLICATE_NO = "Bu öğrenci numarası zaten kayıtlı."
 
 
+def _register_department(cur, department: str) -> None:
+    """Öğrenciye yazılan bölüm, tanımlı bölümler listesinde yoksa eklenir."""
+    if department:
+        cur.execute("INSERT OR IGNORE INTO departments (name) VALUES (?)", (department,))
+
+
 class StudentService:
     def __init__(self, db: Database):
         self.db = db
@@ -48,12 +54,15 @@ class StudentService:
         values = self._validate(student_no, first_name, last_name, department, email,
                                 class_year)
         try:
-            new_id = self.db.execute(
-                """INSERT INTO students
-                   (student_no, first_name, last_name, department, email, class_year)
-                   VALUES (?, ?, ?, ?, ?, ?)""",
-                values,
-            )
+            with self.db.cursor() as cur:
+                cur.execute(
+                    """INSERT INTO students
+                       (student_no, first_name, last_name, department, email, class_year)
+                       VALUES (?, ?, ?, ?, ?, ?)""",
+                    values,
+                )
+                new_id = int(cur.lastrowid or 0)
+                _register_department(cur, values[3])
         except sqlite3.IntegrityError as exc:
             raise ValidationError(DUPLICATE_NO, field="Öğrenci numarası") from exc
         return self.get(new_id)
@@ -72,6 +81,7 @@ class StudentService:
                        WHERE id = ?""",
                     values + (student_id,),
                 )
+                _register_department(cur, values[3])
                 # Görünen ad öğrenci kaydını izler. Kullanıcı adı yalnızca öğrenci
                 # numarasıyla aynıysa değişir (özel kullanıcı adları korunur).
                 cur.execute("UPDATE users SET full_name = ? WHERE student_id = ?",
@@ -112,10 +122,13 @@ class StudentService:
         return [Student.from_row(row) for row in rows]
 
     def departments(self) -> list[str]:
+        """Tanımlı bölümler (Öğrenci İşleri) ve öğrenci kayıtlarındaki bölümler."""
         rows = self.db.query(
-            "SELECT DISTINCT department FROM students WHERE department <> '' ORDER BY department"
+            """SELECT name FROM departments
+               UNION SELECT department FROM students WHERE department <> ''
+               ORDER BY 1"""
         )
-        return [row["department"] for row in rows]
+        return [row["name"] for row in rows]
 
     def count(self) -> int:
         row = self.db.query_one("SELECT COUNT(*) AS total FROM students")

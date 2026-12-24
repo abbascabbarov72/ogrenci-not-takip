@@ -4,11 +4,13 @@ import sqlite3
 from dataclasses import dataclass, field
 from datetime import date, timedelta
 
-from app.config import DEFAULT_WEIGHTS, EXAM_TYPES
+from app.config import ABSENCE_LETTER, DEFAULT_WEIGHTS, EXAM_TYPES
 from app.database import Database
 from app.errors import NotFoundError, ValidationError
 from app.grading import compute_gpa, grade_point, is_passed, letter_grade, weighted_average
 from app.models import ClassSummary, CourseAverage, Grade, Student, StudentReport
+from app.services.attendance_service import AttendanceService
+from app.services.semester_service import SemesterService
 from app.validators import clean, parse_date, parse_decimal
 
 EARLIEST_EXAM_DATE = date(2000, 1, 1)
@@ -50,6 +52,8 @@ BASE_SELECT = """
 class GradeService:
     def __init__(self, db: Database):
         self.db = db
+        self.semesters = SemesterService(db)
+        self.attendance = AttendanceService(db)
 
     # ------------------------------------------------------------- doğrulama
     @staticmethod
@@ -96,6 +100,7 @@ class GradeService:
             exam_date=None) -> Grade:
         self._ensure_student(student_id)
         self._ensure_course(course_id)
+        self.semesters.ensure_open(course_id)
         exam, score_value, weight_value = self._validate(exam_type, score, weight)
         date_value = self._exam_date(exam_date)
         try:
@@ -118,9 +123,11 @@ class GradeService:
 
     def update(self, grade_id, student_id, course_id, exam_type, score, weight=None,
                exam_date=None) -> Grade:
-        self.get(grade_id)
+        current = self.get(grade_id)
         self._ensure_student(student_id)
         self._ensure_course(course_id)
+        self.semesters.ensure_open(current.course_id)
+        self.semesters.ensure_open(course_id)
         exam, score_value, weight_value = self._validate(exam_type, score, weight)
         date_value = self._exam_date(exam_date)
         try:
@@ -142,9 +149,9 @@ class GradeService:
         return self.get(grade_id)
 
     def delete(self, grade_id) -> None:
-        affected = self.db.run("DELETE FROM grades WHERE id = ?", (grade_id,))
-        if not affected:
-            raise NotFoundError("Silinecek not bulunamadı.")
+        # get() kayıt yoksa NotFoundError fırlatır.
+        self.semesters.ensure_open(self.get(grade_id).course_id)
+        self.db.run("DELETE FROM grades WHERE id = ?", (grade_id,))
 
     # ------------------------------------------------------------------ sorgu
     def get(self, grade_id) -> Grade:
@@ -172,7 +179,8 @@ class GradeService:
         return int(row["total"]) if row else 0
 
     # ------------------------------------------------------------- hesaplama
-    def student_report(self, student_id) -> StudentReport:
+    def student_report(self, student_id, teacher_id=None) -> StudentReport:
+        """Öğrencinin ders sonuçları; öğretmen verilirse yalnızca onun dersleri sayılır."""
         row = self.db.query_one("SELECT * FROM students WHERE id = ?", (student_id,))
         if row is None:
             raise NotFoundError("Öğrenci bulunamadı.")
@@ -183,9 +191,9 @@ class GradeService:
                       c.code AS course_code, c.name AS course_name, c.credit AS credit
                FROM grades g
                JOIN courses c ON c.id = g.course_id
-               WHERE g.student_id = ?
+               WHERE g.student_id = ? AND (? IS NULL OR c.teacher_id = ?)
                ORDER BY c.code, g.exam_type""",
-            (student_id,),
+            (student_id, teacher_id, teacher_id),
         )
 
         grouped: dict[int, dict] = {}
@@ -201,11 +209,13 @@ class GradeService:
             )
             entry["items"].append((float(grade["score"]), float(grade["weight"])))
 
+        absence_failed = self.attendance.over_limit_courses(student_id)
         courses: list[CourseAverage] = []
         for course_id, entry in grouped.items():
             average = weighted_average(entry["items"])
-            if average is None:
+            if average is None:  # pragma: no cover - CHECK (weight > 0) bunu engeller
                 continue
+            absent = course_id in absence_failed
             courses.append(
                 CourseAverage(
                     course_id=course_id,
@@ -213,10 +223,12 @@ class GradeService:
                     course_name=entry["name"],
                     credit=entry["credit"],
                     average=average,
-                    letter=letter_grade(average),
-                    point=grade_point(average),
-                    passed=is_passed(average),
+                    # Devamsızlık sınırını aşan öğrenci notundan bağımsız olarak kalır.
+                    letter=ABSENCE_LETTER if absent else letter_grade(average),
+                    point=0.0 if absent else grade_point(average),
+                    passed=False if absent else is_passed(average),
                     grade_count=len(entry["items"]),
+                    absence_fail=absent,
                 )
             )
 
@@ -228,11 +240,27 @@ class GradeService:
             total_credit=sum(course.credit for course in courses),
         )
 
-    def class_summary(self) -> list[ClassSummary]:
-        students = self.db.query("SELECT id, student_no FROM students ORDER BY student_no")
+    def students_of_teacher(self, teacher_id) -> list[Student]:
+        """Öğretmenin en az bir dersine kayıtlı öğrenciler."""
+        rows = self.db.query(
+            """SELECT * FROM students WHERE id IN (
+                   SELECT e.student_id FROM enrollments e
+                   JOIN courses c ON c.id = e.course_id WHERE c.teacher_id = ?)
+               ORDER BY student_no""",
+            (teacher_id,),
+        )
+        return [Student.from_row(row) for row in rows]
+
+    def class_summary(self, teacher_id=None) -> list[ClassSummary]:
+        """Sınıf özeti; öğretmen verilirse kendi öğrencileri ve kendi dersleriyle sınırlı."""
+        if teacher_id is None:
+            students = self.db.query("SELECT id, student_no FROM students ORDER BY student_no")
+        else:
+            students = [{"id": s.id, "student_no": s.student_no}
+                        for s in self.students_of_teacher(teacher_id)]
         summaries: list[ClassSummary] = []
         for row in students:
-            report = self.student_report(row["id"])
+            report = self.student_report(row["id"], teacher_id)
             summaries.append(
                 ClassSummary(
                     student_id=int(row["id"]),
@@ -263,18 +291,20 @@ class GradeService:
         for row in self.db.query(f"{BASE_SELECT} WHERE g.course_id = ?", (course_id,)):
             grade = Grade.from_row(row)
             grades.setdefault(grade.student_id, {})[grade.exam_type] = grade
+        over_limit = {row.student.id for row in self.attendance.flagged(course_id)}
         sheet = []
         for student in students:
             own = grades.get(student.id, {})
             average = weighted_average((g.score, g.weight) for g in own.values())
-            sheet.append(SheetRow(
-                student=student,
-                grades=own,
-                average=average,
-                letter=letter_grade(average) if average is not None else "-",
-                status=("Geçti" if is_passed(average) else "Kaldı") if average is not None
-                else "Not yok",
-            ))
+            if student.id in over_limit:
+                letter, status = ABSENCE_LETTER, "Devamsızlıktan Kaldı"
+            elif average is None:
+                letter, status = "-", "Not yok"
+            else:
+                letter = letter_grade(average)
+                status = "Geçti" if is_passed(average) else "Kaldı"
+            sheet.append(SheetRow(student=student, grades=own, average=average,
+                                  letter=letter, status=status))
         return sheet
 
     def save_sheet(self, course_id, entries: dict, exam_date=None) -> tuple[int, int]:
@@ -284,6 +314,7 @@ class GradeService:
         tek bir hata varsa hiçbir şey kaydedilmez. (eklenen, güncellenen) döner.
         """
         self._ensure_course(course_id)
+        self.semesters.ensure_open(course_id)
         date_value = self._exam_date(exam_date)
         enrolled = {s.id for s in (row.student for row in self.course_sheet(course_id))}
         existing = {
@@ -333,7 +364,7 @@ class GradeService:
                FROM grades g
                JOIN courses c ON c.id = g.course_id
                JOIN students s ON s.id = g.student_id
-               WHERE c.teacher_id = ? OR c.teacher_id IS NULL
+               WHERE c.teacher_id = ?
                ORDER BY g.exam_date DESC, g.id DESC
                LIMIT ?""",
             (teacher_id, int(limit)),
@@ -341,21 +372,19 @@ class GradeService:
 
     def teacher_stats(self, teacher_id) -> dict:
         """Öğretmenin derslerine göre hesaplanan sayılar (ana sayfa kartları)."""
-        scope = "(c.teacher_id = ? OR c.teacher_id IS NULL)"
+        # Sorgular sabit metindir; kullanıcı değeri yalnızca ? parametresiyle gider.
         courses = self.db.query_one(
-            f"SELECT COUNT(*) AS total FROM courses c WHERE {scope}", (teacher_id,)
-        )["total"]
-        students = self.db.query(
-            f"SELECT DISTINCT e.student_id FROM enrollments e JOIN courses c "
-            f"ON c.id = e.course_id WHERE {scope}",
+            "SELECT COUNT(*) AS total FROM courses c "
+            "WHERE c.teacher_id = ?",
             (teacher_id,),
-        )
+        )["total"]
+        students = self.students_of_teacher(teacher_id)
         grades = self.db.query_one(
-            f"SELECT COUNT(*) AS total FROM grades g JOIN courses c ON c.id = g.course_id "
-            f"WHERE {scope}",
+            "SELECT COUNT(*) AS total FROM grades g JOIN courses c ON c.id = g.course_id "
+            "WHERE c.teacher_id = ?",
             (teacher_id,),
         )["total"]
-        gpas = [self.student_report(r["student_id"]).gpa for r in students]
+        gpas = [self.student_report(s.id, teacher_id).gpa for s in students]
         gpas = [value for value in gpas if value is not None]
         return {
             "students": len(students),

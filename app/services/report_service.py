@@ -1,4 +1,4 @@
-"""CSV ve PDF rapor üretimi."""
+"""CSV, PDF ve Excel (xlsx) rapor üretimi."""
 
 import csv
 from datetime import date
@@ -9,6 +9,7 @@ from fpdf import FPDF
 from app import config
 from app.grading import format_score
 from app.models import ClassSummary, Student, StudentReport
+from app.services.excel_export import Sheet, write_workbook
 from app.services.grade_service import GradeService
 from app.services.student_service import StudentService
 
@@ -196,11 +197,11 @@ def _student_rows(report: StudentReport) -> list[list]:
     return rows
 
 
-def _draw_student_summary(pdf: ReportPDF, report: StudentReport) -> None:
+def _draw_student_summary(pdf: ReportPDF, report: StudentReport, teacher=None) -> None:
     _draw_section_title(pdf, "Özet")
     pdf.set_font(FONT_FAMILY, "", 10)
     text = (
-        f"GNO: {format_score(report.gpa)}    "
+        f"{_average_label(teacher)}: {format_score(report.gpa)}    "
         f"Toplam Kredi: {report.total_credit}    "
         f"Kalan Ders: {report.failed_count}    "
         f"Durum: {report.status}"
@@ -209,16 +210,42 @@ def _draw_student_summary(pdf: ReportPDF, report: StudentReport) -> None:
     pdf.ln(2)
 
 
+def _teacher_id(teacher) -> int | None:
+    return None if teacher is None else teacher.id
+
+
+def _average_label(teacher) -> str:
+    """GNO öğrencinin bütün derslerini kapsar; öğretmen raporu yalnızca kendi derslerini."""
+    return "GNO" if teacher is None else "Ders Ortalaması (4'lük)"
+
+
+def _average_column(teacher) -> str:
+    return "GNO" if teacher is None else "Ders Ort."
+
+
+def _scope_note(teacher) -> str:
+    """Kısmi raporun tam karneyle karışmaması için çıktıya yazılan kapsam bilgisi."""
+    return f"Yalnızca {teacher.full_name} tarafından verilen dersler"
+
+
+def _scope_info(teacher) -> list[tuple[str, str]]:
+    return [] if teacher is None else [("Kapsam", _scope_note(teacher))]
+
+
 class ReportService:
-    """Karne ve sınıf raporlarını dosyaya yazar."""
+    """Karne ve sınıf raporlarını dosyaya yazar.
+
+    ``teacher`` verilirse rapor o öğretmenin dersleri ve öğrencileriyle sınırlanır;
+    GNO yerine bu derslerin ortalaması verilir ve kapsam çıktının içine yazılır.
+    """
 
     def __init__(self, student_service: StudentService, grade_service: GradeService):
         self.students = student_service
         self.grades = grade_service
 
     # ------------------------------------------------------------------- CSV
-    def student_csv(self, student_id, path) -> Path:
-        report = self.grades.student_report(student_id)
+    def student_csv(self, student_id, path, teacher=None) -> Path:
+        report = self.grades.student_report(student_id, _teacher_id(teacher))
         target = _ensure_parent(Path(path))
         with target.open("w", newline="", encoding=config.CSV_ENCODING) as handle:
             writer = _SafeCsvWriter(handle)
@@ -227,8 +254,10 @@ class ReportService:
             writer.writerow(["Ad Soyad", student.full_name])
             writer.writerow(["Bölüm", student.department])
             writer.writerow(["E-posta", student.email])
-            writer.writerow(["GNO", format_score(report.gpa)])
+            writer.writerow([_average_label(teacher), format_score(report.gpa)])
             writer.writerow(["Durum", report.status])
+            if teacher is not None:
+                writer.writerow(["Kapsam", _scope_note(teacher)])
             writer.writerow([])
             writer.writerow(
                 ["Ders Kodu", "Ders Adı", "Kredi", "Ağırlıklı Ortalama", "Harf Notu", "Durum"]
@@ -246,13 +275,17 @@ class ReportService:
                 )
         return target
 
-    def class_csv(self, path) -> Path:
-        summaries = self.grades.class_summary()
+    def class_csv(self, path, teacher=None) -> Path:
+        summaries = self.grades.class_summary(_teacher_id(teacher))
         target = _ensure_parent(Path(path))
         with target.open("w", newline="", encoding=config.CSV_ENCODING) as handle:
             writer = _SafeCsvWriter(handle)
+            if teacher is not None:
+                writer.writerow(["Kapsam", _scope_note(teacher)])
+                writer.writerow([])
             writer.writerow(
-                ["Öğrenci No", "Ad Soyad", "Bölüm", "Ders Sayısı", "GNO", "Kalan Ders", "Durum"]
+                ["Öğrenci No", "Ad Soyad", "Bölüm", "Ders Sayısı", _average_label(teacher),
+                 "Kalan Ders", "Durum"]
             )
             for row in summaries:
                 writer.writerow(
@@ -269,8 +302,15 @@ class ReportService:
         return target
 
     # ------------------------------------------------------------------- PDF
-    def student_pdf(self, student_id, path) -> Path:
-        report = self.grades.student_report(student_id)
+    @staticmethod
+    def _draw_scope(pdf, teacher) -> None:
+        if teacher is not None:
+            pdf.set_x(pdf.l_margin)
+            pdf.set_font(FONT_FAMILY, "", 10)
+            pdf.multi_cell(0, 7, pdf.s(f"Kapsam: {_scope_note(teacher)}"))
+
+    def student_pdf(self, student_id, path, teacher=None) -> Path:
+        report = self.grades.student_report(student_id, _teacher_id(teacher))
         target = _ensure_parent(Path(path))
         pdf = ReportPDF("Öğrenci Not Raporu")
         pdf.add_page()
@@ -283,12 +323,13 @@ class ReportService:
             (22, 62, 16, 30, 20, 36),
             ("C", "L", "C", "C", "C", "C"),
         )
-        _draw_student_summary(pdf, report)
+        _draw_student_summary(pdf, report, teacher)
+        self._draw_scope(pdf, teacher)
         pdf.output(str(target))
         return target
 
-    def class_pdf(self, path) -> Path:
-        summaries = self.grades.class_summary()
+    def class_pdf(self, path, teacher=None) -> Path:
+        summaries = self.grades.class_summary(_teacher_id(teacher))
         target = _ensure_parent(Path(path))
         pdf = ReportPDF("Sınıf Not Özeti")
         pdf.add_page()
@@ -308,7 +349,7 @@ class ReportService:
             rows = [["-", "Kayıtlı öğrenci yok", "-", "-", "-", "-"]]
         _draw_table(
             pdf,
-            ("No", "Ad Soyad", "Bölüm", "Ders", "GNO", "Durum"),
+            ("No", "Ad Soyad", "Bölüm", "Ders", _average_column(teacher), "Durum"),
             rows,
             (28, 56, 50, 16, 20, 16),
             ("C", "L", "L", "C", "C", "C"),
@@ -316,12 +357,76 @@ class ReportService:
         pdf.ln(6)
         pdf.set_font(FONT_FAMILY, "", 10)
         pdf.multi_cell(0, 7, pdf.s(f"Toplam öğrenci: {len(summaries)}"))
+        self._draw_scope(pdf, teacher)
         pdf.output(str(target))
         return target
 
+    # ------------------------------------------------------------------ XLSX
+    def student_xlsx(self, student_id, path, teacher=None) -> Path:
+        report = self.grades.student_report(student_id, _teacher_id(teacher))
+        student = report.student
+        sheet = Sheet(
+            title="Öğrenci Karnesi",
+            headers=["Ders Kodu", "Ders Adı", "Kredi", "Ağırlıklı Ortalama", "Harf Notu",
+                     "Devamsızlık (hafta)", "Durum"],
+            info=[("Öğrenci No", student.student_no), ("Ad Soyad", student.full_name),
+                  ("Bölüm", student.department),
+                  (_average_label(teacher), format_score(report.gpa)),
+                  ("Durum", report.status)] + _scope_info(teacher),
+            rows=[[c.course_code, c.course_name, c.credit, c.average, c.letter,
+                   self.grades.attendance.absent_weeks(student.id, c.course_id), c.status]
+                  for c in report.courses],
+        )
+        return write_workbook(_ensure_parent(Path(path)), [sheet])
+
+    def class_xlsx(self, path, teacher=None) -> Path:
+        summaries = self.grades.class_summary(_teacher_id(teacher))
+        overview = Sheet(
+            title="Sınıf Özeti",
+            headers=["Öğrenci No", "Ad Soyad", "Bölüm", "Ders Sayısı",
+                     _average_label(teacher), "Kalan Ders", "Durum"],
+            info=[("Tarih", date.today().strftime("%d.%m.%Y")),
+                  ("Toplam öğrenci", len(summaries))] + _scope_info(teacher),
+            rows=[[r.student_no, r.full_name, r.department, r.course_count, r.gpa,
+                   r.failed_count, r.status] for r in summaries],
+        )
+        details = Sheet(
+            title="Ders Sonuçları",
+            headers=["Öğrenci No", "Ad Soyad", "Ders Kodu", "Ders Adı", "Kredi", "Ortalama",
+                     "Harf", "Durum"],
+        )
+        for row in summaries:
+            report = self.grades.student_report(row.student_id, _teacher_id(teacher))
+            for course in report.courses:
+                details.rows.append([row.student_no, row.full_name, course.course_code,
+                                     course.course_name, course.credit, course.average,
+                                     course.letter, course.status])
+        return write_workbook(_ensure_parent(Path(path)), [overview, details])
+
+    def attendance_xlsx(self, course_id, path) -> Path:
+        course = self.grades.db.query_one("SELECT * FROM courses WHERE id = ?", (course_id,))
+        summary = self.grades.attendance.course_summary(course_id)
+        weeks = list(range(1, config.TERM_WEEKS + 1))
+        sheet = Sheet(
+            title="Devamsızlık",
+            headers=["Öğrenci No", "Ad Soyad"] + [f"H{w}" for w in weeks]
+            + ["Devamsız Hafta", "Durum"],
+            info=[("Ders", f"{course['code']} - {course['name']}"),
+                  ("Dönem", course["semester"] or "-"),
+                  ("Devamsızlık sınırı", f"{config.MAX_ABSENT_WEEKS} hafta")],
+        )
+        marks = {True: "+", False: "-"}
+        for row in summary:
+            sheet.rows.append(
+                [row.student.student_no, row.student.full_name]
+                + [marks.get(row.weeks.get(w), "") for w in weeks]
+                + [row.absent_weeks, row.status]
+            )
+        return write_workbook(_ensure_parent(Path(path)), [sheet])
+
     # ------------------------------------------------------------- önizleme
-    def student_preview(self, student_id) -> str:
-        report = self.grades.student_report(student_id)
+    def student_preview(self, student_id, teacher=None) -> str:
+        report = self.grades.student_report(student_id, _teacher_id(teacher))
         student = report.student
         lines = [
             "ÖĞRENCİ KARNESİ",
@@ -346,29 +451,34 @@ class ReportService:
             [
                 "-" * 92,
                 "",
-                f"GNO: {format_score(report.gpa)}   "
+                f"{_average_label(teacher)}: {format_score(report.gpa)}   "
                 f"Toplam Kredi: {report.total_credit}   "
                 f"Durum: {report.status}",
             ]
         )
+        if teacher is not None:
+            lines.append(f"Kapsam: {_scope_note(teacher)}")
         return "\n".join(lines)
 
-    def class_preview(self) -> str:
-        summaries: list[ClassSummary] = self.grades.class_summary()
+    def class_preview(self, teacher=None) -> str:
+        summaries: list[ClassSummary] = self.grades.class_summary(_teacher_id(teacher))
         lines = [
             "SINIF NOT ÖZETİ",
-            "=" * 96,
-            f"{'No':<12}{'Ad Soyad':<26}{'Bölüm':<32}{'Ders':>5}{'GNO':>8}{'Durum':>13}",
-            "-" * 96,
+            "=" * 98,
+            f"{'No':<12}{'Ad Soyad':<26}{'Bölüm':<32}{'Ders':>5}"
+            f"{_average_column(teacher):>10}{'Durum':>13}",
+            "-" * 98,
         ]
         for row in summaries:
             name = row.full_name[:24]
             department = (row.department or "-")[:30]
             lines.append(
                 f"{row.student_no:<12}{name:<26}{department:<32}"
-                f"{row.course_count:>5}{format_score(row.gpa):>8}{row.status:>13}"
+                f"{row.course_count:>5}{format_score(row.gpa):>10}{row.status:>13}"
             )
         if not summaries:
             lines.append("Henüz kayıtlı öğrenci yok.")
-        lines.extend(["-" * 96, "", f"Toplam öğrenci: {len(summaries)}"])
+        lines.extend(["-" * 98, "", f"Toplam öğrenci: {len(summaries)}"])
+        if teacher is not None:
+            lines.append(f"Kapsam: {_scope_note(teacher)}")
         return "\n".join(lines)

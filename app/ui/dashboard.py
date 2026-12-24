@@ -64,7 +64,7 @@ class TeacherHomeTab(ttk.Frame):
             stat_card(stats, "Öğrenci", "-", "Derslerinize kayıtlı", "primary"),
             stat_card(stats, "Ders", "-", "Sorumlu olduğunuz", "primary"),
             stat_card(stats, "Not Kaydı", "-", "Derslerinizde girilen", "primary"),
-            stat_card(stats, "Ortalama GNO", "-", "4'lük sistem", "primary"),
+            stat_card(stats, "Ders Ortalaması", "-", "Derslerinizden, 4'lük", "primary"),
         ]
         for index, widget in enumerate(self.stat_widgets):
             widget.grid(row=0, column=index, sticky="nsew", padx=(0 if index == 0 else 10, 0))
@@ -144,7 +144,7 @@ class GradeReportTab(ttk.Frame):
         ("name", "Ad Soyad", 190, "w"),
         ("department", "Bölüm", 210, "w"),
         ("course", "Ders", 60, "center"),
-        ("gpa", "GNO", 70, "center"),
+        ("gpa", "Ders Ortalaması", 120, "center"),
         ("failed", "Kalan", 60, "center"),
         ("status", "Durum", 90, "center"),
     )
@@ -173,13 +173,16 @@ class GradeReportTab(ttk.Frame):
                    command=lambda: self._export("pdf")).grid(row=0, column=2, padx=(10, 6))
         ttk.Button(toolbar, text="CSV Dışa Aktar",
                    command=lambda: self._export("csv")).grid(row=0, column=3)
+        ttk.Button(toolbar, text="Excel Dışa Aktar",
+                   command=lambda: self._export("xlsx")).grid(row=0, column=4, padx=(6, 0))
 
         holder = grid_card(self, 2, 0, sticky="nsew")
         holder.columnconfigure(0, weight=1)
         holder.rowconfigure(1, weight=1)
-        section_header(holder, "Sınıf Özeti", "Öğrenci bazında GNO ve başarı durumu").grid(
-            row=0, column=0, sticky="w", pady=(0, 10)
-        )
+        section_header(
+            holder, "Sınıf Özeti",
+            "Ders ortalaması (4'lük) ve durum yalnızca sizin derslerinizden hesaplanır"
+        ).grid(row=0, column=0, sticky="w", pady=(0, 10))
         container, self.tree = make_tree(holder, self.COLUMNS, height=14)
         container.grid(row=1, column=0, sticky="nsew")
 
@@ -188,7 +191,8 @@ class GradeReportTab(ttk.Frame):
 
     def _reload(self) -> None:
         try:
-            rows = self.app.grade_service.class_summary()
+            teacher = self.app.scope_teacher()
+            rows = self.app.grade_service.class_summary(teacher.id if teacher else None)
         except AppError as exc:
             show_error(self, exc)
             return
@@ -223,10 +227,10 @@ class GradeReportTab(ttk.Frame):
         if not path:
             return
         try:
-            if extension == "pdf":
-                target = self.app.report_service.class_pdf(Path(path))
-            else:
-                target = self.app.report_service.class_csv(Path(path))
+            service = self.app.report_service
+            writers = {"pdf": service.class_pdf, "csv": service.class_csv,
+                       "xlsx": service.class_xlsx}
+            target = writers[extension](Path(path), self.app.scope_teacher())
         except (AppError, OSError) as exc:
             show_error(self, exc, "Rapor kaydedilemedi")
             return

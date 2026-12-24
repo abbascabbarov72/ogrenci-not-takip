@@ -91,7 +91,80 @@ MIGRATION_V2 = (
     "CREATE INDEX idx_messages_sender ON messages(sender_id)",
 )
 
-MIGRATIONS = {2: MIGRATION_V2}
+# Sürüm 3: dönem sonu kapanışı. Kapatılan dönemin derslerine not eklenemez ve
+# mevcut notlar değiştirilemez; kural hem servis katmanında hem de tetikleyicilerle
+# veritabanı düzeyinde uygulanır.
+_CLOSED_COURSE = (
+    "SELECT 1 FROM courses c JOIN semesters s ON s.name = c.semester "
+    "WHERE c.id = {ref} AND s.closed = 1"
+)
+MIGRATION_V3 = (
+    """CREATE TABLE semesters (
+        name       TEXT    PRIMARY KEY,
+        closed     INTEGER NOT NULL DEFAULT 0 CHECK (closed IN (0, 1)),
+        closed_at  TEXT
+    )""",
+    """INSERT OR IGNORE INTO semesters (name)
+       SELECT DISTINCT semester FROM courses WHERE semester <> ''""",
+    f"""CREATE TRIGGER trg_grades_closed_insert BEFORE INSERT ON grades
+        WHEN EXISTS ({_CLOSED_COURSE.format(ref="NEW.course_id")})
+        BEGIN SELECT RAISE(ABORT, 'DONEM_KAPALI'); END""",
+    f"""CREATE TRIGGER trg_grades_closed_update BEFORE UPDATE ON grades
+        WHEN EXISTS ({_CLOSED_COURSE.format(ref="OLD.course_id")})
+          OR EXISTS ({_CLOSED_COURSE.format(ref="NEW.course_id")})
+        BEGIN SELECT RAISE(ABORT, 'DONEM_KAPALI'); END""",
+)
+
+# Sürüm 4: haftalık devamsızlık kaydı (öğrenci + ders + hafta için tek satır).
+MIGRATION_V4 = (
+    """CREATE TABLE attendance (
+        id          INTEGER PRIMARY KEY AUTOINCREMENT,
+        student_id  INTEGER NOT NULL REFERENCES students(id) ON DELETE CASCADE,
+        course_id   INTEGER NOT NULL REFERENCES courses(id) ON DELETE CASCADE,
+        week        INTEGER NOT NULL CHECK (week BETWEEN 1 AND 14),
+        present     INTEGER NOT NULL CHECK (present IN (0, 1)),
+        UNIQUE (student_id, course_id, week)
+    )""",
+    "CREATE INDEX idx_attendance_course ON attendance(course_id, student_id)",
+    f"""CREATE TRIGGER trg_attendance_closed_insert BEFORE INSERT ON attendance
+        WHEN EXISTS ({_CLOSED_COURSE.format(ref="NEW.course_id")})
+        BEGIN SELECT RAISE(ABORT, 'DONEM_KAPALI'); END""",
+    f"""CREATE TRIGGER trg_attendance_closed_update BEFORE UPDATE ON attendance
+        WHEN EXISTS ({_CLOSED_COURSE.format(ref="OLD.course_id")})
+        BEGIN SELECT RAISE(ABORT, 'DONEM_KAPALI'); END""",
+)
+
+# Sürüm 5: "Öğrenci İşleri" rolü ve tanımlı bölümler. SQLite CHECK kısıtını
+# değiştiremediği için users tablosu yeniden kurulur (satırlar ve kimlikler korunur);
+# bu adımda yabancı anahtar denetimi geçici olarak kapatılır (bkz. _migrate).
+MIGRATION_V5 = (
+    """CREATE TABLE users_v5 (
+        id            INTEGER PRIMARY KEY AUTOINCREMENT,
+        username      TEXT    NOT NULL UNIQUE COLLATE NOCASE,
+        password_hash TEXT    NOT NULL,
+        role          TEXT    NOT NULL CHECK (role IN ('teacher', 'student', 'registrar')),
+        full_name     TEXT    NOT NULL,
+        student_id    INTEGER UNIQUE REFERENCES students(id) ON DELETE CASCADE,
+        created_at    TEXT    NOT NULL DEFAULT (datetime('now', 'localtime')),
+        last_login    TEXT,
+        CHECK ((role = 'student') = (student_id IS NOT NULL))
+    )""",
+    """INSERT INTO users_v5 (id, username, password_hash, role, full_name, student_id,
+                            created_at, last_login)
+       SELECT id, username, password_hash, role, full_name, student_id, created_at,
+              last_login FROM users""",
+    "DROP TABLE users",
+    "ALTER TABLE users_v5 RENAME TO users",
+    """CREATE TABLE departments (
+        id          INTEGER PRIMARY KEY AUTOINCREMENT,
+        name        TEXT    NOT NULL UNIQUE COLLATE NOCASE,
+        created_at  TEXT    NOT NULL DEFAULT (datetime('now', 'localtime'))
+    )""",
+    """INSERT OR IGNORE INTO departments (name)
+       SELECT DISTINCT department FROM students WHERE department <> ''""",
+)
+
+MIGRATIONS = {2: MIGRATION_V2, 3: MIGRATION_V3, 4: MIGRATION_V4, 5: MIGRATION_V5}
 SCHEMA_VERSION = max(MIGRATIONS)
 
 
@@ -131,16 +204,31 @@ class Database:
                 with backup:
                     self._conn.backup(backup)
                 backup.close()
-        for version in sorted(v for v in MIGRATIONS if v > current):
-            try:
-                self._conn.execute("BEGIN IMMEDIATE")
-                for statement in MIGRATIONS[version]:
-                    self._conn.execute(statement)
-                self._conn.execute(f"PRAGMA user_version = {int(version)}")
-                self._conn.commit()
-            except Exception:
-                self._conn.rollback()
-                raise
+        # Tablo yeniden kurulumu (sürüm 5) için yabancı anahtar denetimi işlem
+        # dışında kapatılır; her adımdan sonra bütünlük ayrıca doğrulanır.
+        self._conn.execute("PRAGMA foreign_keys = OFF")
+        try:
+            for version in sorted(v for v in MIGRATIONS if v > current):
+                try:
+                    self._conn.execute("BEGIN IMMEDIATE")
+                    before = self._fk_violations()
+                    for statement in MIGRATIONS[version]:
+                        self._conn.execute(statement)
+                    # Eski dosyadaki mevcut sorunlar geçişi engellemez; yalnızca
+                    # bu adımın yeni bir bozulma eklemesi engellenir.
+                    if self._fk_violations() > before:
+                        raise sqlite3.IntegrityError(
+                            f"Sürüm {version} geçişi yabancı anahtar bütünlüğünü bozdu.")
+                    self._conn.execute(f"PRAGMA user_version = {int(version)}")
+                    self._conn.commit()
+                except Exception:
+                    self._conn.rollback()
+                    raise
+        finally:
+            self._conn.execute("PRAGMA foreign_keys = ON")
+
+    def _fk_violations(self) -> int:
+        return len(self._conn.execute("PRAGMA foreign_key_check").fetchall())
 
     # ----------------------------------------------------------------- meta
     def get_meta(self, key: str, default: str | None = None) -> str | None:

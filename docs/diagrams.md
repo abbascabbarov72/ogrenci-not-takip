@@ -13,34 +13,78 @@ Veritabanı şeması ve ilişkiler:
 erDiagram
     STUDENTS ||--o{ GRADES : "not alır"
     COURSES ||--o{ GRADES : "not içerir"
+    STUDENTS ||--o{ ENROLLMENTS : "kayıt olur"
+    COURSES ||--o{ ENROLLMENTS : "kayıt içerir"
+    STUDENTS ||--o{ ATTENDANCE : "yoklama"
+    COURSES ||--o{ ATTENDANCE : "haftalık"
+    SEMESTERS ||--o{ COURSES : "dönem (ad)"
+    STUDENTS |o--o| USERS : "portal hesabı"
+    USERS ||--o{ COURSES : "sorumlu öğretmen"
+    USERS ||--o{ MESSAGES : "gönderir"
+    MESSAGES ||--o{ MESSAGE_RECIPIENTS : "alıcılar"
+    USERS ||--o{ MESSAGE_RECIPIENTS : "alır"
 
     STUDENTS {
         INTEGER id PK
-        TEXT student_no UK "benzersiz öğrenci numarası"
+        TEXT student_no UK
         TEXT first_name
         TEXT last_name
         TEXT department
         TEXT email
-        TEXT created_at
+        INTEGER class_year "1-6"
     }
-
     COURSES {
         INTEGER id PK
-        TEXT code UK "benzersiz ders kodu"
+        TEXT code UK
         TEXT name
         INTEGER credit "1-10"
-        TEXT instructor
         TEXT semester
+        INTEGER teacher_id FK
     }
-
     GRADES {
         INTEGER id PK
         INTEGER student_id FK
         INTEGER course_id FK
         TEXT exam_type "Vize, Final, Ödev, Proje"
         REAL score "0-100"
-        REAL weight "ağırlık"
+        REAL weight
         TEXT exam_date
+    }
+    ENROLLMENTS {
+        INTEGER id PK
+        INTEGER student_id FK
+        INTEGER course_id FK
+    }
+    ATTENDANCE {
+        INTEGER id PK
+        INTEGER student_id FK
+        INTEGER course_id FK
+        INTEGER week "1-14"
+        INTEGER present "0/1"
+    }
+    SEMESTERS {
+        TEXT name PK
+        INTEGER closed "0/1"
+        TEXT closed_at
+    }
+    USERS {
+        INTEGER id PK
+        TEXT username UK
+        TEXT password_hash "PBKDF2"
+        TEXT role "teacher/student"
+        INTEGER student_id FK
+    }
+    MESSAGES {
+        INTEGER id PK
+        INTEGER sender_id FK
+        TEXT subject
+        TEXT target_type
+        INTEGER parent_id FK
+    }
+    MESSAGE_RECIPIENTS {
+        INTEGER message_id FK
+        INTEGER user_id FK
+        TEXT read_at
     }
 ```
 
@@ -52,26 +96,32 @@ erDiagram
 
 ```mermaid
 flowchart LR
+    isleri(("Öğrenci İşleri"))
     hoca(("Öğretim Görevlisi"))
+    ogr(("Öğrenci"))
 
     subgraph sistem["Öğrenci Not Takip Sistemi"]
-        uc1["Öğrenci kaydı yönet"]
-        uc2["Ders kaydı yönet"]
-        uc3["Not gir / güncelle / sil"]
-        uc4["Karne ve GNO görüntüle"]
-        uc5["PDF / CSV rapor al"]
-        uc6["Veritabanını yedekle"]
+        uc1["Öğrenci ekle / güncelle / sil"]
+        uc2["Bölüm ve ders tanımla"]
+        uc3["Öğrenciyi derse kaydet"]
+        uc4["PDF / CSV / Excel rapor al"]
+        uc5["Not gir / güncelle / sil"]
+        uc6["Yoklama al, dönemi kapat"]
+        uc7["Mesajlaş"]
+        uc8["Kendi notunu ve devamsızlığını gör"]
     end
 
-    hoca --> uc1
-    hoca --> uc2
-    hoca --> uc3
-    hoca --> uc4
+    isleri --> uc1
+    isleri --> uc2
+    isleri --> uc3
+    isleri --> uc4
+    hoca -->|"kendi dersleri"| uc3
+    hoca -->|"kendi dersleri"| uc4
     hoca --> uc5
     hoca --> uc6
-
-    uc3 -.->|"içerir"| uc4
-    uc4 -.->|"besler"| uc5
+    hoca --> uc7
+    ogr --> uc7
+    ogr --> uc8
 ```
 
 ## 3. Mimari Diyagram
@@ -80,42 +130,55 @@ Katmanlı mimari; bağımlılıklar tek yönlüdür (`ui → services → databa
 
 ```mermaid
 flowchart TB
-    subgraph sunum["Sunum Katmanı - Tkinter"]
-        t1["Öğrenciler sekmesi"]
-        t2["Dersler sekmesi"]
-        t3["Notlar sekmesi"]
-        t4["Raporlar sekmesi"]
+    subgraph sunum["Sunum Katmanı - Tkinter (app/ui)"]
+        l["Giriş / İlk kurulum"]
+        t["Öğretmen paneli<br/>Dersler · Öğrenciler · Notlar<br/>Devamsızlık · Not Dökümü · Raporlar · Mesajlar"]
+        p["Öğrenci portalı<br/>Derslerim · Notlarım · Not Ortalamam · Mesajlar"]
     end
 
     subgraph is["İş Katmanı - app/services"]
-        s1["StudentService"]
-        s2["CourseService"]
+        a["AuthService"]
+        s1["StudentService · CourseService<br/>EnrollmentService"]
         s3["GradeService"]
-        s4["ReportService"]
-        g["grading.py<br/>saf hesaplama fonksiyonları"]
+        se["SemesterService"]
+        at["AttendanceService"]
+        m["MessageService"]
+        r["ReportService + excel_export"]
+        g["grading.py<br/>saf hesaplama"]
         v["validators.py<br/>girdi doğrulama"]
     end
 
-    db[("SQLite<br/>data/notlar.db")]
-    out["Çıktılar<br/>PDF (fpdf2) · CSV (csv)"]
-    test["pytest · flake8 · pylint"]
+    db[("SQLite · şema sürüm 4<br/>tetikleyiciler + kısıtlar")]
+    out["Çıktılar<br/>PDF (fpdf2) · CSV · Excel (openpyxl)"]
+    test["pytest · GUI (xvfb) · flake8 · pylint · bandit · pip-audit"]
 
-    t1 --> s1
-    t2 --> s2
-    t3 --> s3
-    t4 --> s4
+    l --> a
+    t --> s1
+    t --> s3
+    t --> se
+    t --> at
+    t --> r
+    t --> m
+    p --> s3
+    p --> at
+    p --> m
 
-    s1 --> db
-    s2 --> db
-    s3 --> db
-    s4 --> db
-
-    s1 --> v
-    s2 --> v
-    s3 --> v
+    s3 --> se
+    s3 --> at
+    at --> se
     s3 --> g
-    s4 --> g
-    s4 --> out
+    r --> s3
+    r --> out
+    s1 --> v
+    s3 --> v
+    a --> v
+
+    a --> db
+    s1 --> db
+    s3 --> db
+    se --> db
+    at --> db
+    m --> db
 
     test -.->|"doğrular"| is
 ```

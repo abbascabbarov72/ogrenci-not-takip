@@ -9,18 +9,19 @@
 """
 
 import random
-from dataclasses import dataclass
 from pathlib import Path
 
 from app.database import Database
 from app.errors import ValidationError
-from app.services.auth_service import AuthService, verify_password
+from app.services.auth_service import AuthService
 from app.services.course_service import CourseService
+from app.services.department_service import DepartmentService
 from app.services.message_service import MessageService
 from app.services.student_service import StudentService
 
 DEMO_FLAG = "demo"
-DEMO_PASSWORD = "1234"
+# Bilerek basit: yalnızca ayrı demo veritabanında kullanılır.
+DEMO_PASSWORD = "1234"  # nosec B105
 TEACHER_PASSWORD = DEMO_PASSWORD
 STUDENT_PASSWORD = DEMO_PASSWORD
 
@@ -31,6 +32,12 @@ TEACHERS = (
     ("ogretmen3", "Selin Arslan", "Doç. Dr. Selin Arslan"),
     ("ogretmen4", "Murat Şen", "Öğr. Gör. Murat Şen"),
 )
+
+# Öğrenci İşleri hesabı: (kullanıcı adı, ad soyad)
+REGISTRARS = (("ogrenciisleri", "Deniz Aksoy"),)
+
+# Henüz öğrencisi olmayan tanımlı bölüm (Bölümler ekranında silme denenebilir).
+EXTRA_DEPARTMENTS = ("Elektrik-Elektronik Mühendisliği",)
 
 # (kod, ad, kredi, dönem, öğretmen, sınıf düzeyi, zorluk: puana eklenen sapma)
 COURSES = (
@@ -128,13 +135,16 @@ def load_demo_data(db: Database) -> int:
             "Demo verileri yalnızca boş, ayrı bir veritabanına yüklenebilir "
             "(örn. data/demo.db). Bu veritabanında kayıtlı veriler var."
         )
-    rng = random.Random(2026)
+    # Tekrarlanabilir demo verisi içindir, kriptografik amaçlı değildir.
+    rng = random.Random(2026)  # nosec B311
     teachers = _demo_teachers(db)
     courses = _demo_courses(db, teachers)
     accounts, students = _demo_students(db)
     inserted = len(teachers) + len(courses) + 2 * len(students)
+    inserted += _demo_registrars(db)
     inserted += _demo_grades(db, rng, courses, students)
     inserted += _demo_messages(db, rng, teachers, courses, accounts)
+    inserted += _demo_attendance(db)
     db.set_meta(DEMO_FLAG, "1")
     return inserted
 
@@ -170,6 +180,16 @@ def _demo_teachers(db) -> dict:
                                       enforce_policy=False)
         for username, full_name, _ in TEACHERS
     }
+
+
+def _demo_registrars(db) -> int:
+    """Öğrenci İşleri hesabı ve ek tanımlı bölüm; eklenen kayıt sayısını döndürür."""
+    auth, departments = AuthService(db), DepartmentService(db)
+    for username, full_name in REGISTRARS:
+        auth.create_registrar(username, full_name, DEMO_PASSWORD, enforce_policy=False)
+    for name in EXTRA_DEPARTMENTS:
+        departments.add(name)
+    return len(REGISTRARS) + len(EXTRA_DEPARTMENTS)
 
 
 def _demo_courses(db, teachers) -> list:
@@ -227,6 +247,33 @@ def _demo_grades(db, rng, courses, students) -> int:
             grades,
         )
     return len(enrollments) + len(grades)
+
+
+DEMO_ATTENDANCE_WEEKS = 10
+
+
+def _demo_attendance(db) -> int:
+    """İlk 10 haftanın yoklaması. Ayrı bir rastgele üreteç kullanılır; böylece
+    diğer demo verileri (notlar, mesajlar) değişmez. Her dersin son kayıtlı
+    öğrencisi örnek olsun diye devamsızlık sınırını aşar."""
+    rng = random.Random(14)  # nosec B311
+    rows = []
+    enrollments = db.query(
+        "SELECT student_id, course_id FROM enrollments ORDER BY course_id, student_id")
+    last_of_course = {}
+    for row in enrollments:
+        last_of_course[row["course_id"]] = row["student_id"]
+    for row in enrollments:
+        sid, cid = row["student_id"], row["course_id"]
+        chronic = last_of_course[cid] == sid
+        for week in range(1, DEMO_ATTENDANCE_WEEKS + 1):
+            absent = rng.random() < (0.6 if chronic else 0.08)
+            rows.append((sid, cid, week, 0 if absent else 1))
+    with db.cursor() as cur:
+        cur.executemany(
+            "INSERT INTO attendance (student_id, course_id, week, present) VALUES (?, ?, ?, ?)",
+            rows)
+    return len(rows)
 
 
 STUDENT_QUESTIONS = (
@@ -354,44 +401,3 @@ def _mark_read(db, rng) -> None:
             db.run("UPDATE message_recipients SET read_at = datetime(?, '+1 day') "
                    "WHERE message_id = ? AND user_id = ?",
                    (row["created_at"], row["message_id"], row["user_id"]))
-
-
-@dataclass(frozen=True)
-class DemoAccount:
-    """Giriş ekranındaki "Demo Hesapları" panelinde gösterilen bir hesap."""
-
-    role: str  # "teacher" | "student"
-    username: str
-    password: str
-    full_name: str
-
-    @property
-    def role_label(self) -> str:
-        return "Öğretmen" if self.role == "teacher" else "Öğrenci"
-
-
-PANEL_LIMITS = (("teacher", 4), ("student", 5))
-
-
-def demo_accounts(db: Database) -> list[DemoAccount]:
-    """Giriş ekranında gösterilecek demo hesapları, veritabanından okunur.
-
-    Yalnızca demo veritabanında dolu döner. Her hesap için saklanan parola özeti
-    demo şifresiyle doğrulanır; şifresi değiştirilmiş hesaplar gösterilmez, yerine
-    sıradaki geçerli hesap gelir. Giriş yapılmaz (last_login değişmez).
-    En fazla 4 öğretmen ve 5 öğrenci, oluşturulma sırasıyla döner.
-    """
-    if not is_demo(db):
-        return []
-    accounts = []
-    for role, limit in PANEL_LIMITS:
-        found = 0
-        for row in db.query("SELECT username, password_hash, full_name FROM users "
-                            "WHERE role = ? ORDER BY id", (role,)):
-            if found == limit:
-                break
-            if verify_password(DEMO_PASSWORD, row["password_hash"]):
-                accounts.append(DemoAccount(role, row["username"], DEMO_PASSWORD,
-                                            row["full_name"]))
-                found += 1
-    return accounts

@@ -126,15 +126,17 @@ class ChangePasswordDialog(Dialog):
 
 
 class TeacherAccountDialog(Dialog):
-    """Yeni öğretmen hesabı ekler."""
+    """Yeni personel hesabı ekler: öğretmen (varsayılan) veya Öğrenci İşleri."""
 
     submit_text = "Hesabı Oluştur"
 
-    def __init__(self, parent, auth):
+    def __init__(self, parent, auth, role: str = "teacher"):
         self.auth = auth
+        self.role = role
         self.full_name, self.username = tk.StringVar(), tk.StringVar()
         self.password, self.again = tk.StringVar(), tk.StringVar()
-        super().__init__(parent, "Öğretmen Hesabı Ekle", PASSWORD_HINT)
+        title = "Öğrenci İşleri Hesabı Ekle" if role == "registrar" else "Öğretmen Hesabı Ekle"
+        super().__init__(parent, title, PASSWORD_HINT)
 
     def build(self, card):
         self.form.add("full_name", FormField(
@@ -147,5 +149,7 @@ class TeacherAccountDialog(Dialog):
         self.password_entry(card, "again", "Şifre (tekrar)", 3, self.again, "Şifre (tekrar)")
 
     def action(self):
-        return self.auth.create_teacher(self.username.get(), self.full_name.get(),
-                                        self.password.get(), self.again.get())
+        create = (self.auth.create_registrar if self.role == "registrar"
+                  else self.auth.create_teacher)
+        return create(self.username.get(), self.full_name.get(), self.password.get(),
+                      self.again.get())

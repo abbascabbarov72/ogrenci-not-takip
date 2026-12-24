@@ -40,21 +40,27 @@ bir araya getirir. Veri yerel SQLite dosyasında tutulur; internet veya sunucu g
 | Ders yönetimi | `CourseService`, `CoursesTab` | Liste, arama, CRUD |
 | Not yönetimi | `GradeService`, `GradesTab` | Not listesi, özet |
 | Hesaplama | `grading.py` | Ortalama, harf, katsayı, GNO |
-| Raporlama | `ReportService`, `ReportsTab` | Önizleme, PDF, CSV |
-| Veri yönetimi | `Database`, `demo_data.py` | Şema, transaction, yedek, demo |
-| Kalite | `tests/`, CI | 106 test, kapsam, statik analiz |
+| Raporlama | `ReportService`, `excel_export.py`, `ReportsTab` | Önizleme, PDF, CSV, Excel |
+| Hesap ve giriş (v2.0) | `AuthService`, `LoginView`, `SetupView` | Rol tabanlı oturum, PBKDF2 |
+| Ders kaydı (v2.0) | `EnrollmentService` | Öğrenci–ders ilişkisi |
+| Portal ve mesaj (v2.0) | `MessageService`, `StudentPortal`, `MessagesView` | Öğrenci ekranları, mesajlaşma |
+| Dönem kapanışı (v2.1) | `SemesterService`, `GradesTab` | Dönem filtresi, not kilidi |
+| Devamsızlık (v2.1) | `AttendanceService`, `AttendanceTab` | Haftalık yoklama, DZ işaretleme |
+| Veri yönetimi | `Database`, `demo_data.py` | Şema, sürüm geçişi, transaction, yedek, demo |
+| Kalite | `tests/`, CI | 371 test, %100 iş katmanı kapsamı, statik analiz, güvenlik taraması |
 
 ## 2.3 Bağlam Diyagramı
 
-Sistem tek kullanıcı ve tek dosya ile çalışır. Dış bağımlılıklar yalnızca yerel dosya sistemi, SQLite ve PDF fontlarıdır.
+Sistem tek veritabanı dosyasıyla çalışır; öğretmen ve öğrenci hesapları aynı dosyayı kullanır. Dış bağımlılıklar yalnızca yerel dosya sistemi, SQLite ve PDF fontlarıdır; uygulama ağ bağlantısı kurmaz.
 
 ![Kullanım durumu diyagramı](../diagrams/kullanim-durumu.png)
 
 | Aktör / sistem | Etkileşim | Yön |
 | --- | --- | --- |
-| Öğretim görevlisi | Form, liste, menü | Girdi |
+| Öğretim görevlisi | Form, liste, menü, yoklama, dönem kapanışı | Girdi |
+| Öğrenci | Portal ekranları, mesaj | Girdi / görüntüleme |
 | SQLite dosyası | Okuma/yazma | Çift yönlü |
-| Dosya sistemi | PDF/CSV kaydı, yedek | Çıktı |
+| Dosya sistemi | PDF/CSV/Excel kaydı, yedek | Çıktı |
 | Sistem fontları | PDF Türkçe karakter | Girdi |
 
 # 3. Mimari Tasarım
@@ -89,7 +95,15 @@ Uygulama üç ana katman ve iki destek modülünden oluşur:
 | `app/services/student_service.py` | Öğrenci CRUD + arama | `StudentService` |
 | `app/services/course_service.py` | Ders CRUD + arama | `CourseService` |
 | `app/services/grade_service.py` | Not CRUD, karne, sınıf özeti | `GradeService` |
-| `app/services/report_service.py` | PDF/CSV/önizleme | `ReportService`, `ReportPDF` |
+| `app/services/report_service.py` | PDF/CSV/Excel/önizleme | `ReportService`, `ReportPDF` |
+| `app/services/excel_export.py` | xlsx yazımı, formül enjeksiyonu koruması | `Sheet`, `write_workbook`, `excel_safe` |
+| `app/services/auth_service.py` | Hesaplar, parola özeti, giriş | `AuthService`, `hash_password`, `verify_password` |
+| `app/services/enrollment_service.py` | Ders kayıtları | `EnrollmentService` |
+| `app/services/message_service.py` | Mesajlar, alıcı izinleri | `MessageService` |
+| `app/services/semester_service.py` | Dönem listesi, kapanış | `SemesterService` |
+| `app/services/attendance_service.py` | Yoklama, devamsızlık sınırı | `AttendanceService`, `is_over_limit` |
+| `app/ui/attendance_tab.py` | Devamsızlık ekranı | `AttendanceTab` |
+| `app/ui/login.py`, `student_portal.py`, `messages.py` | Giriş, öğrenci portalı, mesajlar | `LoginView`, `StudentPortal`, `MessagesView` |
 | `app/ui/app_window.py` | Ana pencere, menü, durum çubuğu | `AppWindow` |
 | `app/ui/*_tab.py` | Sekme yerleşimleri | `StudentsTab`, `CoursesTab`, `GradesTab`, `ReportsTab` |
 | `app/ui/common.py` | Tema ve ortak widget yardımcıları | `configure_styles`, `make_tree`, `show_error` |
@@ -98,11 +112,12 @@ Uygulama üç ana katman ve iki destek modülünden oluşur:
 
 1. `main.py` argümanları ayrıştırır ve `Database` oluşturur.
 2. `Database.__init__` dosyayı açar, `PRAGMA foreign_keys = ON` uygular ve şemayı oluşturur.
-3. `AppWindow` dört servisi ve dört sekmeyi oluşturur.
-4. `refresh_all()` her sekmeyi ilk verilerle doldurur.
-5. Kullanıcı eylemi → sekme → servis → veritabanı zinciri çalışır.
-6. Başarılı işlemde `notify_change()` tüm sekmeleri yeniler ve durum çubuğunu günceller.
-7. Kapanışta `WM_DELETE_WINDOW` bağlantıyı kapatır.
+3. `Database` eksik şema sürümlerini (2: hesaplar/mesajlar, 3: dönemler, 4: yoklama) sırayla ve her birini tek işlemde uygular; var olan dosyadan önce otomatik yedek alır.
+4. `AppWindow` dokuz servisi, öğretmen sekmelerini ve öğrenci portalını oluşturur; giriş ekranını gösterir.
+5. Giriş sonrası rolüne göre öğretmen paneli veya öğrenci portalı açılır; görünen ekran yenilenir.
+6. Kullanıcı eylemi → sekme → servis → veritabanı zinciri çalışır.
+7. Başarılı işlemde `notify_change()` görünen ekranı yeniler ve durum çubuğunu günceller.
+8. Kapanışta `WM_DELETE_WINDOW` bağlantıyı kapatır.
 
 # 4. Ayrıntılı Tasarım
 
@@ -115,9 +130,13 @@ Modeller `@dataclass` ile tanımlanır. Öğrenci, ders ve not modelleri `frozen
 | `Student` | `id`, `student_no`, `first_name`, `last_name`, `department`, `email`, `created_at` | `full_name`, `label` | Öğrenci listesi, form |
 | `Course` | `id`, `code`, `name`, `credit`, `instructor`, `semester` | `label` | Ders listesi, not formu |
 | `Grade` | `id`, `student_id`, `course_id`, `exam_type`, `score`, `weight`, `exam_date`, `course_code`, `course_name` | - | Not listesi |
-| `CourseAverage` | `course_id`, `course_code`, `course_name`, `credit`, `average`, `letter`, `point`, `passed`, `grade_count` | `status` | Karne satırı |
+| `CourseAverage` | `course_id`, `course_code`, `course_name`, `credit`, `average`, `letter`, `point`, `passed`, `grade_count`, `absence_fail` | `status` ("Devamsızlıktan Kaldı" dahil) | Karne satırı |
 | `StudentReport` | `student`, `courses`, `gpa`, `total_credit` | `failed_count`, `status` | Karne özeti |
 | `ClassSummary` | `student_id`, `student_no`, `full_name`, `department`, `course_count`, `gpa`, `failed_count`, `status` | - | Sınıf raporu |
+| `User` | `id`, `username`, `role`, `full_name`, `student_id` | `is_teacher`, `is_student` | Oturum |
+| `Message` | `id`, `sender_id`, `subject`, `body`, `target_type`, `read_at`, ... | `is_unread` | Mesaj listesi |
+| `Semester` | `name`, `closed`, `closed_at`, `course_count` | `status` | Dönem kapanışı |
+| `AttendanceRow` | `student`, `absent_weeks`, `recorded_weeks`, `over_limit`, `weeks` | `status` | Devamsızlık ekranı ve Excel |
 
 **Neden dataclass?** Sözlüklerle çalışmak yerine tip güvenli, okunabilir ve otomatik `__eq__`/`__repr__` sağlayan nesneler elde edilir. `frozen=True`, modelin yanlışlıkla değiştirilmesini engeller.
 
@@ -212,8 +231,8 @@ def weighted_average(items):
 | `list_by_student` | `student_id` | `list[Grade]` | Ders kodu + sınav türü sırası |
 | `list_by_course` | `course_id` | `list[Grade]` | Puana göre azalan |
 | `count` | - | `int` | Toplam not |
-| `student_report` | `student_id` | `StudentReport` | Derslere göre grupla, hesapla |
-| `class_summary` | - | `list[ClassSummary]` | Her öğrenci için karne özeti |
+| `student_report` | `student_id`, `teacher_id=None` | `StudentReport` | Derslere göre grupla, hesapla |
+| `class_summary` | `teacher_id=None` | `list[ClassSummary]` | Her öğrenci için karne özeti; öğretmen verilirse yalnızca onun dersleri ve öğrencileri |
 
 `student_report` akışı:
 
@@ -237,8 +256,61 @@ def weighted_average(items):
 | `class_pdf(path)` | `Path` | A4, tüm öğrenciler |
 | `student_preview(student_id)` | `str` | Sabit genişlikli metin |
 | `class_preview()` | `str` | Sabit genişlikli metin |
+| `student_xlsx(student_id, path)` | `Path` | Excel: karne + devamsızlık sütunu |
+| `class_xlsx(path)` | `Path` | Excel: "Sınıf Özeti" ve "Ders Sonuçları" sayfaları |
+| `attendance_xlsx(course_id, path)` | `Path` | Excel: H1-H14 yoklama tablosu |
 
 PDF tarafında `ReportPDF(FPDF)` sınıfı ortak başlık, alt bilgi, sayfa numarası ve Türkçe font yönetimini üstlenir. Font çözümlemesi şu sırayla yapılır: Arial → Segoe UI → DejaVu Sans → Liberation Sans → Helvetica (latin-1 fallback). Böylece Windows, Linux ve macOS'ta çalışır.
+
+### 4.3.5 `AuthService` (v2.0)
+
+| Metot | İş kuralı |
+| --- | --- |
+| `create_teacher(username, full_name, password, password_again)` | Kullanıcı adı 3-32 karakter, parola politikası; ilk öğretmen sorumsuz dersleri üstlenir |
+| `set_student_password(student_id, password, ...)` | Öğrenci portal hesabını açar veya şifreyi sıfırlar |
+| `authenticate(username, password)` | Büyük/küçük harf duyarsız kullanıcı adı; bilinmeyen kullanıcıda da sahte özetle PBKDF2 çalışır |
+| `change_password(user_id, current, new, new_again)` | Mevcut şifre doğrulanır |
+
+Parola biçimi: `pbkdf2_sha256$200000$<tuz hex>$<özet hex>`; karşılaştırma `hmac.compare_digest` ile sabit zamanlıdır.
+
+### 4.3.6 `EnrollmentService` ve 4.3.7 `MessageService` (v2.0)
+
+- `enroll` / `unenroll`: mükerrer kayıt oluşmaz; notu olan kayıt silinemez.
+- Mesaj hedefleri: öğretmen → öğrenci, sınıf (1-6), ders; öğrenci → yalnızca kayıtlı olduğu derslerin öğretmenleri.
+- `get(user, id)` yalnızca gönderene veya alıcıya mesajı döndürür; diğerlerine `NotFoundError`.
+
+### 4.3.8 `SemesterService` (v2.1)
+
+| Metot | Dönüş | İş kuralı |
+| --- | --- | --- |
+| `list()` | `list[Semester]` | Derslerdeki dönemler + `semesters` tablosu, ders sayısıyla |
+| `close(name)` / `reopen(name)` | `Semester` | Bilinmeyen dönem `NotFoundError`; zaten kapalı/açık ise `ValidationError` |
+| `ensure_open(course_id)` | `None` | Ders kapalı dönemdeyse `ValidationError` |
+
+`GradeService.add/update/delete/save_sheet` ve `AttendanceService.record/record_week` işlem öncesi `ensure_open` çağırır. Ayrıca `trg_grades_closed_*` ve `trg_attendance_closed_*` tetikleyicileri aynı kuralı veritabanında uygular (savunma derinliği). `CourseService.update`, kapalı döneme ait dersin dönemini değiştirmeyi reddeder.
+
+### 4.3.9 `AttendanceService` (v2.1)
+
+| Metot | Dönüş | İş kuralı |
+| --- | --- | --- |
+| `record(student_id, course_id, week, present)` | `None` | Hafta 1-14; öğrenci derse kayıtlı olmalı; aynı hafta güncellenir (UPSERT) |
+| `record_week(course_id, week, absent_ids)` | `int` | Listede olmayan kayıtlı öğrenciler "geldi" yazılır; tek işlemde |
+| `absent_weeks`, `is_over_limit` | `int`, `bool` | Devamsız hafta sayısı; > 4 ise sınır aşılmıştır |
+| `course_summary`, `flagged` | `list[AttendanceRow]` | Ders bazında özet; sınırı aşanlar |
+| `over_limit_courses(student_id)` | `set[int]` | Karne hesabında DZ uygulanacak dersler |
+
+Kural sabitleri `app/config.py` içindedir: `TERM_WEEKS = 14`, `ABSENCE_LIMIT_RATIO = 0.30`, `MAX_ABSENT_WEEKS = 4`, `ABSENCE_LETTER = "DZ"`. `GradeService.student_report` ve `course_sheet`, sınırı aşan derste harfi DZ, katsayıyı 0.00 ve durumu "Devamsızlıktan Kaldı" yapar; böylece GNO otomatik düşer.
+
+### 4.3.10 `DepartmentService` ve Öğrenci İşleri rolü (v2.1)
+
+| Metot | Dönüş | İş kuralı |
+| --- | --- | --- |
+| `list()`, `get(id)` | `Department` | Bölüm ve öğrenci sayısı |
+| `add(name)` | `Department` | 2-80 karakter; ad büyük/küçük harf duyarsız benzersiz |
+| `rename(id, name)` | `Department` | Aynı işlemde `students.department` de güncellenir |
+| `delete(id)` | `None` | Bölümde öğrenci varsa reddedilir |
+
+`StudentService.add/update`, yeni bir bölüm adı girildiğinde onu `departments` tablosuna da kaydeder. `AuthService.create_registrar` Öğrenci İşleri hesabı açar; `authenticate(username, password, role)` girişte seçilen türü denetler ve tür uyuşmazlığını yalnızca şifre doğruysa bildirir (kullanıcı bilgisi sızmaz). Arayüzde `AppWindow.role_pages()` role göre üst menüyü belirler: Öğrenci İşleri yalnızca Öğrenciler, Bölümler, Dersler, Ders Kayıtları (`enrollments_tab.py`, `EnrollmentService` üzerinden) ve Raporlar ekranlarını görür; not ve yoklama ekranlarına geçiş engellenir.
 
 ## 4.4 Not Girişi Sıra Diyagramı
 
@@ -301,10 +373,17 @@ UI: AppError yakala → messagebox.showerror
 1. `csv.writer` ile `;` ayırıcı ve `utf-8-sig` açılır.
 2. Öğrenci karne dosyasında önce anahtar-değer bloğu, boş satır, sonra ders tablosu yazılır.
 3. `utf-8-sig`, Excel'in Türkçe karakterleri doğru açmasını sağlar.
+4. `=`, `+`, `-`, `@` ile başlayan hücreler `'` ile düz metne çevrilir (formül enjeksiyonu).
+
+### Excel (xlsx)
+
+1. `excel_export.write_workbook` her `Sheet` için başlık, bilgi satırları ve koyu zeminli tablo başlığı yazar.
+2. Başlık satırı dondurulur; sütun genişlikleri içeriğe göre (8-50) ayarlanır.
+3. `=` ile başlayan kullanıcı metni `'` önekiyle yazılır; openpyxl'in formül olarak yorumlaması engellenir.
 
 ## 4.8 Demo Veri Tasarımı
 
-`demo_data.py`, 6 öğrenci, 5 ders ve 40 not içeren sabit demetler barındırır. `INSERT OR IGNORE` kullanıldığı için işlem **idempotent**tir: aynı veri iki kez yüklenirse çoğaltmaz, yalnızca eksikleri ekler. Demo veri, uygulamanın ilk izlenimini ve rapor çıktısını göstermek için tasarlanmıştır.
+`demo_data.py`, ayrı bir demo veritabanına (`data/demo.db`) 4 öğretmen, 8 ders, 30 öğrenci (portal hesaplarıyla), notlar, mesajlar ve ilk 10 haftanın yoklamasını yükler. Sabit tohumlu (`random.Random`) üreteçler sayesinde veri her seferinde aynıdır. Her dersin son öğrencisi devamsızlık sınırını aşar; böylece DZ durumu demoda görülebilir. Demo veritabanı zaten doluysa hiçbir şeye dokunulmaz; gerçek veri içeren veritabanına demo yükleme reddedilir.
 
 # 5. Veri Tasarımı
 
@@ -347,7 +426,47 @@ CREATE TABLE grades (
 
 CREATE INDEX idx_grades_student ON grades(student_id);
 CREATE INDEX idx_grades_course ON grades(course_id);
+
+-- Sürüm 2: users, enrollments, messages, message_recipients, meta
+-- (students.class_year ve courses.teacher_id sütunları eklenir)
+
+-- Sürüm 3: dönem sonu kapanışı
+CREATE TABLE semesters (
+    name       TEXT    PRIMARY KEY,
+    closed     INTEGER NOT NULL DEFAULT 0 CHECK (closed IN (0, 1)),
+    closed_at  TEXT
+);
+CREATE TRIGGER trg_grades_closed_insert BEFORE INSERT ON grades
+    WHEN EXISTS (SELECT 1 FROM courses c JOIN semesters s ON s.name = c.semester
+                 WHERE c.id = NEW.course_id AND s.closed = 1)
+    BEGIN SELECT RAISE(ABORT, 'DONEM_KAPALI'); END;
+-- trg_grades_closed_update: OLD veya NEW ders kapalıysa güncelleme reddedilir
+
+-- Sürüm 4: devamsızlık
+CREATE TABLE attendance (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    student_id  INTEGER NOT NULL REFERENCES students(id) ON DELETE CASCADE,
+    course_id   INTEGER NOT NULL REFERENCES courses(id) ON DELETE CASCADE,
+    week        INTEGER NOT NULL CHECK (week BETWEEN 1 AND 14),
+    present     INTEGER NOT NULL CHECK (present IN (0, 1)),
+    UNIQUE (student_id, course_id, week)
+);
+CREATE INDEX idx_attendance_course ON attendance(course_id, student_id);
+-- trg_attendance_closed_insert / _update: kapalı dönemde yoklama değişmez
 ```
+
+```sql
+-- Sürüm 5: users tablosu role CHECK'i genişletilerek yeniden kurulur
+--   role IN ('teacher', 'student', 'registrar')
+CREATE TABLE departments (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    name       TEXT NOT NULL UNIQUE COLLATE NOCASE,
+    created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+-- Öğrencilerdeki dolu bölüm adları departments tablosuna aktarılır.
+```
+
+Şema sürümü `PRAGMA user_version` ile izlenir. `Database._migrate`, eksik her sürümü sırayla, her birini `BEGIN IMMEDIATE ... COMMIT` içinde uygular; hata olursa o sürüm tamamen geri alınır (`test_failed_migration_rolls_back`). Sürüm 5 gibi tablo yeniden kurulan adımlar için yabancı anahtar denetimi işlem dışında kapatılır; her adımdan sonra `PRAGMA foreign_key_check` ile adımın yeni bir bütünlük sorunu eklemediği doğrulanır (`test_registrar.py`).
 
 ## 5.3 İlişkiler ve Bütünlük
 
@@ -355,6 +474,12 @@ CREATE INDEX idx_grades_course ON grades(course_id);
 | --- | --- | --- |
 | `students` → `grades` | 1 : N | `ON DELETE CASCADE` |
 | `courses` → `grades` | 1 : N | `ON DELETE CASCADE` |
+| `students` ↔ `courses` (`enrollments`) | N : M | `ON DELETE CASCADE` |
+| `students` → `users` | 1 : 0..1 | `ON DELETE CASCADE` |
+| `users` → `courses.teacher_id` | 1 : N | `ON DELETE SET NULL` |
+| `users` → `messages` / `message_recipients` | 1 : N | `ON DELETE CASCADE` |
+| `students` / `courses` → `attendance` | 1 : N | `ON DELETE CASCADE` |
+| `semesters` → `courses` (ad üzerinden) | 1 : N | Tetikleyicilerle kilit |
 
 - `PRAGMA foreign_keys = ON` her bağlantıda çalıştırılır; aksi halde SQLite FK kısıtlarını uygulamaz.
 - `UNIQUE (student_id, course_id, exam_type)` iş kuralını veritabanı düzeyinde garanti eder.
@@ -379,6 +504,9 @@ CREATE INDEX idx_grades_course ON grades(course_id);
 | `idx_grades_student` | Öğrenci karnesi |
 | `idx_grades_course` | Ders bazlı listeleme |
 | `grades(student_id, course_id, exam_type)` (UNIQUE) | Tekillik ve üçlü arama |
+| `idx_attendance_course` | Ders bazında yoklama özeti |
+| `attendance(student_id, course_id, week)` (UNIQUE) | Tekillik ve UPSERT |
+| `idx_enrollments_course`, `idx_recipients_user` | Ders listesi, okunmamış mesaj sayısı |
 
 `LIKE '%metin%'` aramaları büyük veri kümelerinde indeksten yararlanmaz; küçük ölçekli kullanım için kabul edilebilir. Gelecekte FTS5 veya ayrı arama tablosu değerlendirilebilir.
 
@@ -387,7 +515,7 @@ CREATE INDEX idx_grades_course ON grades(course_id);
 - Menü → **Dosya → Veritabanını Yedekle** SQLite `backup` API'sini kullanır.
 - Yedek, açık bağlantıdan tutarlı bir kopya üretir; dosya kopyalamaktan daha güvenlidir.
 - Geri yükleme, yedek dosyasının `data/notlar.db` üzerine kopyalanmasıyla yapılır (uygulama kapalıyken).
-- Otomatik yedekleme ilk sürümde yoktur; yol haritasındadır.
+- Şema güncellemesinden önce var olan dosyanın otomatik yedeği alınır (`notlar.v<sürüm>-yedek.db`).
 
 # 6. Kullanıcı Arayüzü Tasarımı
 
@@ -431,11 +559,11 @@ eşyalarından; öğrenci gezinmesi sol kenar çubuğundaki altı ekrandan oluş
 ### Giriş ve rol seçimi
 
 ![Giriş ve rol seçimi](../ekran-giris.png)
-<p class="caption">Şekil 6.1 — Giriş ekranı: rol kartları, demo geçişi ve giriş formu</p>
+<p class="caption">Şekil 6.1 — Giriş ekranı: kullanıcı grubu seçimi ve giriş formu</p>
 
-- Sol panelde ürün adı, kısa tanım ve dönem bilgisi.
-- Sağda seçilebilir **Öğretmen** / **Öğrenci** kartları, kullanıcı adı ve şifre alanları.
-- Rol değişince kart rengi, giriş düğmesi ve açılacak panelin adı birlikte güncellenir.
+- Sol panelde ürün adı, kısa tanım, üç rolün tanıtımı ve sürüm.
+- Sağda bitişik **Öğrenci** / **Öğretmen** / **Öğrenci İşleri** düğmeleri, kullanıcı adı ve şifre alanları.
+- Grup değişince altındaki yardım metni güncellenir. Hesap adları ekranda listelenmez.
 
 ### Öğretmen ana sayfası
 
@@ -443,7 +571,7 @@ eşyalarından; öğrenci gezinmesi sol kenar çubuğundaki altı ekrandan oluş
 <p class="caption">Şekil 6.2 — Öğretmen ana sayfası: özet kartları ve hızlı işlemler</p>
 
 - Üst yatay gezinme: Ana Sayfa, Dersler, Öğrenciler, Notlar, Not Dökümü, Mesajlar.
-- Dört özet kartı: Öğrenci, Ders, Not Kaydı ve Ortalama GNO.
+- Dört özet kartı: Öğrenci, Ders, Not Kaydı ve Ders Ortalaması.
 - Derslerim ve Son Notlar panelleri; "Not Dökümü Oluştur" ve "Yeni Not Gir" kısayolları.
 
 ### Öğrenci ana sayfası
@@ -463,28 +591,29 @@ eşyalarından; öğrenci gezinmesi sol kenar çubuğundaki altı ekrandan oluş
 <p class="caption">Şekil 6.4 — Öğrenciler ekranı: form, eylemler, arama ve liste</p>
 
 - Üstte `LabelFrame` içinde 5 alanlı form.
-- Form altında Ekle / Güncelle / Sil / Formu Temizle.
+- Form altında Güncelle / Formu Temizle; Ekle ve Sil yalnızca Öğrenci İşleri'nde görünür.
+- Öğretmende liste, derslerini alan öğrencilerle sınırlıdır.
 - Altta arama kutusu, sayaç ve `Treeview`.
 - Satır seçimi formu doldurur; seçim kaybolursa form temizlenir.
 
 ### Dersler
 
 ![Dersler sekmesi](../ekran-dersler.png)
-<p class="caption">Şekil 6.5 — Dersler ekranı: ders kodu, ad, kredi ve dönem yönetimi</p>
+<p class="caption">Şekil 6.5 — Dersler ekranı (Öğrenci İşleri): ders kodu, ad, kredi ve dönem yönetimi</p>
 
 - Form: Ders Kodu, Ders Adı, Kredi (Spinbox), Öğretim Görevlisi, Dönem (Combobox).
 - Liste: Kod, Ders Adı, Kredi, Öğretim Görevlisi, Dönem.
+- Öğretmende form gizlidir; yalnızca kendi derslerinin listesi görünür.
 - Kredi varsayılanı 3; kod büyük harfe çevrilir.
 
 ### Notlar
 
 ![Notlar sekmesi](../ekran-notlar.png)
-<p class="caption">Şekil 6.6 — Notlar ekranı: not formu, not listesi ve GNO özet kartı</p>
+<p class="caption">Şekil 6.6 — Notlar ekranı: dönem ve ders seçimi</p>
 
-- Form: Öğrenci (readonly Combobox), Ders (readonly Combobox), Sınav Türü, Puan, Ağırlık, Tarih.
+- Üç adımlı akış: dönem ve ders seçimi → öğrenci seçimi → notu ekleme veya düzenleme.
+- Yalnızca öğretmenin sorumlu olduğu dersler listelenir; **Toplu Not Girişi** ile bütün sınıf tek ekranda girilir.
 - Sınav türü değiştiğinde ağırlık otomatik güncellenir.
-- Liste: Ders, Sınav Türü, Puan, Ağırlık, Tarih.
-- Alt kart: GNO, ders sayısı, kalan ders, durum.
 - Aynı ders/tür için ikinci kayıt veritabanı tarafından engellenir.
 
 ### Raporlar
@@ -582,25 +711,33 @@ Dosya adları kullanıcı tarafından seçilir; varsayılan adlar tarih ve öğr
 | --- | --- | --- |
 | SQL enjeksiyonu | Veri sızıntısı/bozulması | Tüm sorgularda parametre (`?`) |
 | Geçersiz girdi | Bozuk veri, çökme | Servis doğrulaması + DB CHECK |
-| Yetkisiz erişim | Veri gizliliği | Uygulama yerel; işletim sistemi kullanıcı hesabına bağlı |
+| Yetkisiz erişim | Veri gizliliği | Rol tabanlı giriş; öğrenci yalnızca kendi verisini ve mesajlarını görür |
+| Parola sızıntısı | Hesap ele geçirme | PBKDF2-SHA256, 200 000 tur, hesap başına tuz; sabit zamanlı karşılaştırma |
+| Kullanıcı adı tahmini | Hedefli saldırı | Aynı hata mesajı; bilinmeyen kullanıcıda da özet hesaplanır |
+| Formül enjeksiyonu | Excel'de komut çalışması | CSV ve xlsx hücrelerinde önek kaçışı |
+| Kapanmış dönemde değişiklik | Not tutarsızlığı | Servis kontrolü + veritabanı tetikleyicisi |
+| Açıklı bağımlılık | Tedarik zinciri riski | CI'da `pip-audit`; statik analiz `bandit` |
 | Veri kaybı | Kayıt kaybı | SQLite backup API, cascade bütünlüğü |
 | Hatalı silme | Geri alınamaz kayıp | Onay kutusu + açıklama |
 | Dosya yolu sorunu | Yazma hatası | `Path`, hedef klasör oluşturma, `OSError` yakalama |
 | Ağ saldırısı | - | Uygulama ağ bağlantısı kurmaz |
 
-**Not:** Uygulama çok kullanıcılı değildir; kimlik doğrulama ve rol yönetimi kapsam dışıdır. Bu, yerel tek kullanıcı varsayımının bilinçli bir sonucudur.
+Güvenlik kontrol listesi, bandit bulguları ve yapılan düzeltmeler `docs/guvenlik_performans_uat.md` dosyasındadır.
 
 ## 8.2 Performans
 
-| İşlem | Karmaşıklık | Beklenen süre |
+Ölçümler `tools/benchmark.py` ile 1.000 öğrenci, 20.000 not ve 70.000 yoklama satırı üzerinde alınmıştır (Python 3.12, Windows 11):
+
+| İşlem | Karmaşıklık | Ölçülen süre |
 | --- | --- | --- |
-| Öğrenci listesi | O(n) | 1.000 kayıt < 100 ms |
-| Öğrenci arama | O(n) (LIKE) | 1.000 kayıt < 150 ms |
-| Not listesi | O(k) (indeksli) | < 50 ms |
-| Karne hesabı | O(k × d) | < 100 ms |
-| Sınıf özeti | O(n × k) | 100 öğrenci < 1 s |
-| PDF üretimi | O(k) | < 500 ms |
-| CSV üretimi | O(k) | < 100 ms |
+| Öğrenci arama | O(n) (LIKE) | 0,001 sn |
+| Karne hesabı | O(k × d) | 0,001 sn |
+| Ders çizelgesi | O(öğrenci × not) | 0,014 sn |
+| Sınıf özeti | O(n × k) | 0,27 sn |
+| Sınıf PDF | O(n) | 0,65 sn |
+| Sınıf Excel | O(n × d) | 1,09 sn |
+
+5.000 öğrencide süreler doğrusal olarak yaklaşık beş katına çıkar (Excel 5,6 sn).
 
 **Tasarım önlemleri**
 
@@ -624,18 +761,18 @@ Dosya adları kullanıcı tarafından seçilir; varsayılan adlar tarih ve öğr
 
 | Kısıt | Etki | Azaltma |
 | --- | --- | --- |
-| SQLite tek yazıcı | Eşzamanlı yazma sınırlı | Tek kullanıcı varsayımı |
+| SQLite tek yazıcı | Eşzamanlı yazma sınırlı | Uygulama tek bilgisayarda kullanılır; işlemler kısa transaction'lardır |
 | Tkinter görünümü | Platforma göre küçük farklar | `clam` teması, sabit font |
 | PDF fontları | Türkçe için sistem fontu gerekir | Font çözümleme zinciri + fallback |
-| Python 3.10+ | Eski sürümlerde çalışmaz | README'de açık gereksinim |
+| Python 3.11+ | Eski sürümlerde çalışmaz | README'de açık gereksinim; CI 3.11-3.13 |
 | Ağ yok | Bulut senkronizasyonu yok | Yerel yedekleme |
 
 ## 9.2 Proje Kısıtları
 
-- Ekip 2 öğrencidir; kapsam küçük tutulmuştur.
+- Ekip 3 öğrencidir; özellikler 8 haftalık Kanban planına göre önceliklendirilmiştir.
 - Teslim süresi tek dönemdir; özellikler Must/Should/Could olarak önceliklendirilmiştir.
-- Değerlendirme ortamında Git kurulu olmayabilir; kaynak kod ve dokümanlar dosya olarak teslim edilir.
-- Arayüz otomatik testleri CI'da çalıştırılmaz; manuel duman testiyle desteklenir.
+- Kaynak kod GitHub'da tutulur; teslim paketi ayrıca zip olarak verilir.
+- Arayüz otomatik testleri CI'da Linux üzerinde `xvfb` sanal ekranıyla, Windows'ta gerçek masaüstü oturumunda çalışır.
 
 ## 9.3 Varsayımlar
 
@@ -658,14 +795,16 @@ Dosya adları kullanıcı tarafından seçilir; varsayılan adlar tarih ve öğr
 | ADR-08 | CSV `;` + `utf-8-sig` | `,` + `utf-8` | Excel Türkçe uyumu | Bazı araçlarda ayar gerekir |
 | ADR-09 | Parametreli SQL | ORM | Şeffaf, bağımlılıksız | SQL bilgisi gerekir |
 | ADR-10 | Onaylı silme | Doğrudan silme | Veri kaybını azaltır | Ek tıklama |
+| ADR-11 | PBKDF2 (stdlib `hashlib`) | bcrypt, argon2 | Ek bağımlılık yok, OWASP uyumlu tur sayısı | Yavaş giriş (~0,2 sn), bilerek |
+| ADR-12 | Dönem kilidi hem serviste hem tetikleyicide | Yalnızca servis | Savunma derinliği; doğrudan SQL de engellenir | İki yerde kural |
+| ADR-13 | Devamsızlık hafta bazında, sınır sabiti config'te | Saat bazında, ders başına sınır | Basit ve test edilebilir; kurum kuralı tek yerde değişir | Mazeretli devamsızlık yok |
+| ADR-14 | Excel için `openpyxl` | xlsxwriter, CSV | Okuma-yazma, testlerde dosyayı geri okuyabilme | Ek bağımlılık |
+| ADR-15 | Şema sürümleri `PRAGMA user_version` ile | Alembic | Bağımlılıksız, SQLite'a özgü | Elle yazılan geçişler |
 
 # 11. Gelecek Çalışmalar
 
-- Dönem bazlı filtreleme ve dönem kapanışı,
-- Devamsızlık ve otomatik "kaldı" işaretleme,
-- Excel `.xlsx` dışa aktarma,
-- Çoklu kullanıcı, öğretmen girişi ve rol yönetimi,
-- Arayüz için `pytest` + `xvfb` otomatik testleri,
+- Mazeretli devamsızlık (sağlık raporu) türleri,
+- Bütünleme sınavı ve not itiraz süreci,
 - FTS5 ile hızlı arama,
 - Bulut yedekleme ve isteğe bağlı web portalı,
 - Kurum bazlı harf ölçeği yapılandırması.
@@ -676,24 +815,30 @@ Dosya adları kullanıcı tarafından seçilir; varsayılan adlar tarih ve öğr
 
 | Dosya | Satır (yaklaşık) | Sorumluluk |
 | --- | --- | --- |
-| `main.py` | 53 | CLI, açılış, hata koruması |
-| `app/config.py` | 25 | Sabitler |
-| `app/database.py` | 101 | Bağlantı, şema, transaction |
-| `app/models.py` | 139 | Veri modelleri |
+| `main.py` | 122 | CLI, açılış, demo/gerçek veritabanı seçimi |
+| `app/config.py` | 41 | Sabitler, devamsızlık kuralları |
+| `app/database.py` | 290 | Bağlantı, şema, sürüm geçişleri, transaction |
+| `app/models.py` | 275 | Veri modelleri |
 | `app/grading.py` | 81 | Saf hesaplama |
-| `app/validators.py` | 75 | Doğrulama |
-| `app/errors.py` | 13 | Hata türleri |
-| `app/demo_data.py` | 109 | Demo veri |
-| `app/services/student_service.py` | 90 | Öğrenci işlemleri |
-| `app/services/course_service.py` | 80 | Ders işlemleri |
-| `app/services/grade_service.py` | 194 | Not ve karne |
-| `app/services/report_service.py` | 353 | PDF/CSV/önizleme |
-| `app/ui/app_window.py` | 157 | Ana pencere |
-| `app/ui/students_tab.py` | 178 | Öğrenci sekmesi |
-| `app/ui/courses_tab.py` | 194 | Ders sekmesi |
-| `app/ui/grades_tab.py` | 304 | Not sekmesi |
-| `app/ui/reports_tab.py` | 224 | Rapor sekmesi |
-| `app/ui/common.py` | 100 | Tema ve yardımcılar |
+| `app/validators.py` | 128 | Doğrulama |
+| `app/errors.py` | 25 | Hata türleri |
+| `app/demo_data.py` | 403 | Demo veri |
+| `app/services/student_service.py` | 135 | Öğrenci işlemleri |
+| `app/services/course_service.py` | 132 | Ders işlemleri |
+| `app/services/grade_service.py` | 394 | Not, karne, çizelge |
+| `app/services/report_service.py` | 484 | PDF/CSV/Excel/önizleme |
+| `app/services/excel_export.py` | 62 | xlsx yazımı |
+| `app/services/auth_service.py` | 179 | Hesaplar ve giriş |
+| `app/services/enrollment_service.py` | 66 | Ders kayıtları |
+| `app/services/message_service.py` | 200 | Mesajlar |
+| `app/services/semester_service.py` | 84 | Dönem kapanışı |
+| `app/services/attendance_service.py` | 139 | Devamsızlık |
+| `app/ui/app_window.py` | 391 | Ana pencere, oturum |
+| `app/ui/grades_tab.py` | 806 | Not akışı, dönem kilidi düğmesi |
+| `app/ui/attendance_tab.py` | 166 | Devamsızlık sekmesi |
+| `app/ui/student_portal.py` | 495 | Öğrenci portalı |
+| `app/ui/reports_tab.py` | 252 | Rapor sekmesi |
+| `app/ui/login.py` | 259 | Giriş ve ilk kurulum |
 
 ## 12.2 Gereksinim–Tasarım Eşlemesi
 
@@ -705,6 +850,13 @@ Dosya adları kullanıcı tarafından seçilir; varsayılan adlar tarih ve öğr
 | FR-28 – FR-35 | `grading.py` | `tests/test_grading.py` |
 | FR-36 – FR-44 | `ReportService`, `ReportsTab` | `tests/test_reports.py` |
 | FR-45 – FR-50 | `Database`, `demo_data.py`, `AppWindow` | `tests/test_database.py`, `test_demo_data.py` |
+| FR-51 – FR-56 | `AuthService`, `LoginView`, `SetupView` | `test_auth.py`, `test_security.py` |
+| FR-57 – FR-64 | `EnrollmentService`, `MessageService`, `StudentPortal` | `test_messages.py`, `test_gui.py` |
+| FR-65 – FR-68 | `SemesterService`, tetikleyiciler, `GradesTab` | `test_semesters.py` |
+| FR-69 – FR-73 | `AttendanceService`, `AttendanceTab` | `test_attendance.py` |
+| FR-74 – FR-77 | `excel_export.py`, `ReportService` | `test_excel_export.py` |
+| FR-78 – FR-84 | `DepartmentService`, `AuthService`, `departments_tab.py`, `login.py` | `test_registrar.py`, `test_gui.py` |
+| FR-85 – FR-86 | `CourseService.for_teacher`, `GradeService.class_summary`, `ReportService`, `students_tab.py`, `courses_tab.py`, `app_window.py` | `test_teacher_scope.py`, `test_gui.py` |
 
 ## 12.3 Sözlük
 

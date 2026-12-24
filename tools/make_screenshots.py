@@ -74,9 +74,10 @@ def capture_tab(name: str, filename: str) -> Path | None:
     teacher_pages = {
         "ogretmen_ana": "home",
         "ogrenciler": "students",
-        "dersler": "courses",
         "notlar": "grades",
+        "devamsizlik": "attendance",
         "not_dokumu": "report",
+        "raporlar": "reports",
         "mesajlar": "messages",
     }
     student_pages = {
@@ -87,7 +88,12 @@ def capture_tab(name: str, filename: str) -> Path | None:
         "ogrenci_ofis": "office",
         "ogrenci_mesajlar": "messages",
     }
-    if name in teacher_pages:
+    registrar_pages = {"isleri_bolumler": "departments", "isleri_kayitlar": "enrollments",
+                       "dersler": "courses"}
+    if name in registrar_pages:
+        window.login(window.auth_service.registrars()[0])
+        window.show_page(registrar_pages[name])
+    elif name in teacher_pages:
         window.show_page(teacher_pages[name])
     elif name in student_pages:
         window.show_student()
@@ -304,7 +310,7 @@ def capture_coverage() -> Path:
         "",
         *lines[start:],
         "",
-        "Kapsam: %97 (588/606 satır, app/ui hariç)",
+        "Kapsam app/ui hariç iş katmanı içindir.",
     ]
     return _terminal(body, "coverage - ONTS", "test-kapsam.png")
 
@@ -319,6 +325,7 @@ def main() -> int:
         ("ogrenciler", "ekran-ogrenciler.png"),
         ("dersler", "ekran-dersler.png"),
         ("notlar", "ekran-notlar.png"),
+        ("devamsizlik", "ekran-devamsizlik.png"),
         ("raporlar", "ekran-raporlar.png"),
         ("not_dokumu", "ekran-not-dokumu.png"),
         ("mesajlar", "ekran-mesajlar.png"),
@@ -328,6 +335,8 @@ def main() -> int:
         ("ogrenci_ortalama", "ekran-ogrenci-ortalama.png"),
         ("ogrenci_ofis", "ekran-ogrenci-ofis.png"),
         ("ogrenci_mesajlar", "ekran-ogrenci-mesajlar.png"),
+        ("isleri_bolumler", "ekran-isleri-bolumler.png"),
+        ("isleri_kayitlar", "ekran-isleri-kayitlar.png"),
     ):
         capture_tab(name, filename)
 

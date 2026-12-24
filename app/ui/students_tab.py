@@ -4,7 +4,7 @@ import tkinter as tk
 from tkinter import messagebox, ttk
 
 from app.errors import AppError
-from app.ui.common import clear_tree, form_actions, make_tree, page_header, show_error
+from app.ui.common import clear_tree, make_tree, page_header, show_error
 from app.ui.dialogs import StudentPasswordDialog
 from app.ui.forms import Form, FormField, handle_errors
 from app.ui.theme import grid_card
@@ -34,6 +34,8 @@ class StudentsTab(ttk.Frame):
         self.search_var = tk.StringVar()
         self.count_var = tk.StringVar(value="0 öğrenci")
         self.account_var = tk.StringVar(value="Öğrenci seçilmedi")
+        self.hint_var = tk.StringVar()
+        self.enter_var = tk.StringVar()
         self._build()
         self.search_var.trace_add("write", lambda *_: self._reload())
 
@@ -48,7 +50,7 @@ class StudentsTab(ttk.Frame):
         title = ttk.Frame(card, style="Card.TFrame")
         title.grid(row=0, column=0, sticky="ew")
         ttk.Label(title, text="Öğrenci Bilgileri", style="CardTitle.TLabel").pack(side="left")
-        ttk.Label(title, text="* zorunlu alan · Enter ekler", style="CardMuted.TLabel").pack(
+        ttk.Label(title, textvariable=self.enter_var, style="CardMuted.TLabel").pack(
             side="right")
         body = ttk.Frame(card, style="Card.TFrame")
         body.grid(row=1, column=0, sticky="ew")
@@ -72,13 +74,22 @@ class StudentsTab(ttk.Frame):
             body, textvariable=self.vars["email"]), 1, 4), "E-posta")
         self.form.place_message(row=8, column=0, columnspan=6, sticky="ew", pady=(8, 0))
         for widget in self.form.widgets():
-            widget.bind("<Return>", lambda _e: self._on_add())
-            widget.bind("<KP_Enter>", lambda _e: self._on_add())
+            widget.bind("<Return>", lambda _e: self._on_enter())
+            widget.bind("<KP_Enter>", lambda _e: self._on_enter())
 
         footer = ttk.Frame(card, style="Card.TFrame")
         footer.grid(row=2, column=0, sticky="ew", pady=(12, 0))
-        form_actions(footer, self._on_add, self._on_update, self._on_delete,
-                     self._clear_form).pack(side="left")
+        actions = ttk.Frame(footer, style="Card.TFrame")
+        actions.pack(side="left")
+        # "Ekle" ve "Sil" yalnızca Öğrenci İşleri'nde görünür; bkz. _apply_permissions.
+        self.add_button = ttk.Button(actions, text="Ekle", style="Accent.TButton",
+                                     command=self._on_add)
+        self.update_button = ttk.Button(actions, text="Güncelle", command=self._on_update)
+        self.update_button.pack(side="left")
+        ttk.Button(actions, text="Formu Temizle", command=self._clear_form).pack(
+            side="left", padx=(6, 0))
+        self.delete_button = ttk.Button(actions, text="Sil", style="Danger.TButton",
+                                        command=self._on_delete)
         account = ttk.Frame(footer, style="Card.TFrame")
         account.pack(side="right")
         ttk.Label(account, text="Portal hesabı:", style="CardField.TLabel").pack(side="left")
@@ -92,24 +103,53 @@ class StudentsTab(ttk.Frame):
         listing = grid_card(self, 2, 0, sticky="nsew")
         listing.columnconfigure(0, weight=1)
         listing.rowconfigure(1, weight=1)
+        self._build_search_bar(listing)
+        container, self.tree = make_tree(listing, self.COLUMNS, height=13)
+        container.grid(row=1, column=0, sticky="nsew")
+        self.tree.bind("<<TreeviewSelect>>", self._on_select)
+
+    def _build_search_bar(self, listing) -> None:
         toolbar = ttk.Frame(listing, style="Card.TFrame")
         toolbar.grid(row=0, column=0, sticky="ew", pady=(0, 10))
         ttk.Label(toolbar, text="Ara:", style="Card.TLabel").pack(side="left")
         ttk.Entry(toolbar, textvariable=self.search_var, width=32).pack(side="left", padx=(8, 0))
-        ttk.Label(
-            toolbar,
-            text="İpucu: Güncelleme veya silme işlemi için listeden bir öğrenci seçin.",
-            style="CardMuted.TLabel",
-        ).pack(side="right")
-        container, self.tree = make_tree(listing, self.COLUMNS, height=13)
-        container.grid(row=1, column=0, sticky="nsew")
-        self.tree.bind("<<TreeviewSelect>>", self._on_select)
+        ttk.Label(toolbar, textvariable=self.hint_var, style="CardMuted.TLabel").pack(
+            side="right")
+
+    # ----------------------------------------------------------------- yetki
+    def can_manage(self) -> bool:
+        """Öğrenci ekleme ve silme yalnızca Öğrenci İşleri'nin yetkisindedir."""
+        user = self.app.current_user
+        return user is not None and user.is_registrar
+
+    def _apply_permissions(self) -> None:
+        if self.can_manage():
+            self.add_button.pack(side="left", before=self.update_button, padx=(0, 6))
+            self.delete_button.pack(side="left", padx=(24, 0))
+            self.enter_var.set("* zorunlu alan · Enter ekler")
+            self.hint_var.set("İpucu: Güncelleme veya silme işlemi için listeden bir "
+                              "öğrenci seçin.")
+        else:
+            self.add_button.pack_forget()
+            self.delete_button.pack_forget()
+            self.enter_var.set("* zorunlu alan · Enter günceller")
+            self.hint_var.set("Derslerinizi alan öğrenciler. Ekleme ve silmeyi "
+                              "Öğrenci İşleri yapar.")
+
+    def _on_enter(self) -> None:
+        if self.can_manage():
+            self._on_add()
+        else:
+            self._on_update()
 
     # --------------------------------------------------------------- eylemler
     def _values(self) -> dict:
         return {key: var.get() for key, var in self.vars.items()}
 
     def _on_add(self) -> None:
+        if not self.can_manage():
+            show_error(self, AppError("Öğrenci ekleme yetkisi yalnızca Öğrenci İşleri'ndedir."))
+            return
         student = handle_errors(self.form, lambda: self.service.add(**self._values()))
         if student is not None:
             self._clear_form()
@@ -125,6 +165,9 @@ class StudentsTab(ttk.Frame):
             self.app.notify_change(f"Öğrenci güncellendi: {student.full_name}")
 
     def _on_delete(self) -> None:
+        if not self.can_manage():
+            show_error(self, AppError("Öğrenci silme yetkisi yalnızca Öğrenci İşleri'ndedir."))
+            return
         if self.selected_id is None:
             messagebox.showinfo("Seçim gerekli", "Önce listeden bir öğrenci seçin.", parent=self)
             return
@@ -209,12 +252,17 @@ class StudentsTab(ttk.Frame):
 
     # ----------------------------------------------------------------- yenile
     def refresh(self) -> None:
+        self._apply_permissions()
         self.department_combo["values"] = self.service.departments()
         self._reload()
 
     def _reload(self) -> None:
         try:
             students = self.service.list(self.search_var.get())
+            teacher = self.app.scope_teacher()
+            if teacher is not None:  # öğretmen yalnızca derslerini alan öğrencileri görür
+                own = {s.id for s in self.app.grade_service.students_of_teacher(teacher.id)}
+                students = [student for student in students if student.id in own]
             self.accounts = {int(row["student_id"]): row["username"] for row in self.app.db.query(
                 "SELECT student_id, username FROM users WHERE student_id IS NOT NULL")}
         except AppError as exc:

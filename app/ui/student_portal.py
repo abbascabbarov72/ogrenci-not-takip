@@ -5,6 +5,7 @@ from __future__ import annotations
 import tkinter as tk
 from tkinter import ttk
 
+from app.config import MAX_ABSENT_WEEKS
 from app.errors import AppError
 from app.grading import format_score
 from app.ui.common import clear_tree, make_tree, show_error
@@ -148,6 +149,7 @@ class StudentCourses(_StudentScreen):
         ("credit", "Kredi", 70, "center"),
         ("teacher", "Öğretim Görevlisi", 220, "w"),
         ("term", "Dönem", 120, "w"),
+        ("absent", "Devamsızlık", 120, "center"),
     )
 
     def __init__(self, parent, portal):
@@ -184,12 +186,18 @@ class StudentCourses(_StudentScreen):
         if needle:
             courses = [c for c in courses if needle in f"{c.code} {c.name}".casefold()]
         clear_tree(self.tree)
+        student_id = self.portal.current_student_id
+        attendance = self.portal.app.attendance_service
         for course in courses:
+            absent = attendance.absent_weeks(student_id, course.id) if student_id else 0
             self.tree.insert(
                 "", "end",
                 values=(course.code, course.name, course.credit,
-                        course.instructor, course.semester),
+                        course.instructor, course.semester,
+                        f"{absent} / {MAX_ABSENT_WEEKS} hafta"),
+                tags=(status_tone("kaldı" if absent > MAX_ABSENT_WEEKS else "geçti"),),
             )
+        self.tree.tag_configure("danger", foreground="#93000A")
         self.count_var.set(f"{len(courses)} ders")
 
 

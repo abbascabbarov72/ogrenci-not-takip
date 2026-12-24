@@ -2,6 +2,8 @@
 
 from dataclasses import dataclass, field
 
+from app.config import ROLE_LABELS
+
 
 @dataclass(frozen=True)
 class Student:
@@ -103,9 +105,12 @@ class CourseAverage:
     point: float
     passed: bool
     grade_count: int
+    absence_fail: bool = False
 
     @property
     def status(self) -> str:
+        if self.absence_fail:
+            return "Devamsızlıktan Kaldı"
         return "Geçti" if self.passed else "Kaldı"
 
 
@@ -145,7 +150,7 @@ class ClassSummary:
 
 @dataclass(frozen=True)
 class User:
-    """Giriş yapabilen hesap (öğretmen veya öğrenci)."""
+    """Giriş yapabilen hesap (öğretmen, öğrenci veya Öğrenci İşleri)."""
 
     id: int
     username: str
@@ -160,6 +165,15 @@ class User:
     @property
     def is_student(self) -> bool:
         return self.role == "student"
+
+    @property
+    def is_registrar(self) -> bool:
+        """Öğrenci İşleri: öğrenci, bölüm ve ders kayıtlarını yönetir."""
+        return self.role == "registrar"
+
+    @property
+    def role_label(self) -> str:
+        return ROLE_LABELS.get(self.role, self.role)
 
     @classmethod
     def from_row(cls, row: dict) -> "User":
@@ -207,3 +221,55 @@ class Message:
             read_at=row.get("read_at"),
             recipient_count=int(row.get("recipient_count") or 0),
         )
+
+
+@dataclass(frozen=True)
+class Semester:
+    """Akademik dönem ve kapanış durumu."""
+
+    name: str
+    closed: bool = False
+    closed_at: str | None = None
+    course_count: int = 0
+
+    @property
+    def status(self) -> str:
+        return "Kapalı" if self.closed else "Açık"
+
+    @classmethod
+    def from_row(cls, row: dict) -> "Semester":
+        return cls(
+            name=row["name"],
+            closed=bool(row.get("closed")),
+            closed_at=row.get("closed_at"),
+            course_count=int(row.get("course_count") or 0),
+        )
+
+
+@dataclass(frozen=True)
+class AttendanceRow:
+    """Bir öğrencinin bir dersteki devam durumu."""
+
+    student: Student
+    absent_weeks: int
+    recorded_weeks: int
+    over_limit: bool
+    weeks: dict = field(default_factory=dict)  # hafta -> True (geldi) / False (gelmedi)
+
+    @property
+    def status(self) -> str:
+        return "Devamsızlıktan Kaldı" if self.over_limit else "Devam ediyor"
+
+
+@dataclass(frozen=True)
+class Department:
+    """Öğrenci İşleri'nin tanımladığı bölüm ve o bölümdeki öğrenci sayısı."""
+
+    id: int
+    name: str
+    student_count: int = 0
+
+    @classmethod
+    def from_row(cls, row: dict) -> "Department":
+        return cls(id=row["id"], name=row["name"],
+                   student_count=int(row.get("student_count") or 0))

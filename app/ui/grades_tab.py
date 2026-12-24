@@ -187,6 +187,15 @@ class CoursePicker(ttk.Frame):
         ttk.Label(filters, text="Yalnızca sorumlu olduğunuz dersler listelenir.",
                   style="CardMuted.TLabel").grid(row=1, column=4, sticky="e", padx=(18, 0))
         filters.columnconfigure(4, weight=1)
+        # Dönem sonu kapanışı: belirli bir dönem seçildiğinde görünür.
+        self.lock_var = tk.StringVar()
+        self.lock_label = ttk.Label(filters, textvariable=self.lock_var,
+                                    style="CardMuted.TLabel")
+        self.lock_label.grid(row=2, column=0, columnspan=4, sticky="w", pady=(8, 0))
+        self.lock_button = ttk.Button(filters, text="Dönemi Kapat",
+                                      command=self.toggle_semester)
+        self.lock_button.grid(row=2, column=4, sticky="e", pady=(8, 0))
+        self.lock_button.grid_remove()
 
         listing = grid_card(self, 1, 0, sticky="nsew")
         listing.columnconfigure(0, weight=1)
@@ -218,20 +227,25 @@ class CoursePicker(ttk.Frame):
     def refresh(self) -> None:
         app = self.flow.app
         try:
-            semesters = app.course_service.semesters()
+            semesters = app.course_service.semesters(self.flow.teacher_id)
             courses = app.course_service.for_teacher(self.flow.teacher_id, self.flow.semester)
             counts = app.enrollment_service.counts_by_course()
+            closed = {item.name for item in app.semester_service.list() if item.closed}
         except AppError as exc:
             show_error(self, exc)
             return
         self.semester_combo["values"] = [ALL_SEMESTERS] + semesters
+        self._update_lock()
         selected = self.tree.selection()
         clear_tree(self.tree)
         self.courses = {}
         for course in courses:
             iid = str(course.id)
+            semester_text = course.semester or "-"
+            if course.semester in closed:
+                semester_text += " (kapalı)"
             self.tree.insert("", "end", iid=iid, values=(
-                course.code, course.name, course.semester or "-", course.credit,
+                course.code, course.name, semester_text, course.credit,
                 counts.get(course.id, 0)))
             self.courses[iid] = course
         keep = selected[0] if selected and selected[0] in self.courses else None
@@ -244,6 +258,54 @@ class CoursePicker(ttk.Frame):
             first = next(iter(self.courses))
             self.tree.selection_set(first)
             self.tree.focus(first)
+
+    def _update_lock(self) -> None:
+        name = self.flow.semester
+        if not name:
+            self.lock_var.set("")
+            self.lock_button.grid_remove()
+            return
+        try:
+            semester = self.flow.app.semester_service.get(name)
+        except AppError:
+            self.lock_var.set("")
+            self.lock_button.grid_remove()
+            return
+        if semester.closed:
+            self.lock_var.set(f"{semester.name}: KAPALI ({semester.closed_at}) - "
+                              "notlar değiştirilemez.")
+            self.lock_button.configure(text="Dönemi Yeniden Aç")
+        else:
+            self.lock_var.set(f"{semester.name}: açık - not girişi yapılabilir.")
+            self.lock_button.configure(text="Dönemi Kapat")
+        self.lock_button.grid()
+
+    def toggle_semester(self) -> None:
+        name = self.flow.semester
+        if not name:
+            return
+        service = self.flow.app.semester_service
+        try:
+            closed = service.is_closed(name)
+            if closed:
+                question = (f"{name} dönemi yeniden açılsın mı?\n"
+                            "Notlar tekrar düzenlenebilir hale gelir.")
+            else:
+                question = (f"{name} dönemi kapatılsın mı?\n"
+                            "Bu dönemin derslerinde not eklenemez ve değiştirilemez.")
+            if not messagebox.askyesno("Dönem sonu kapanışı", question, parent=self):
+                return
+            if closed:
+                service.reopen(name)
+                message = f"{name} dönemi yeniden açıldı."
+            else:
+                service.close(name)
+                message = f"{name} dönemi kapatıldı."
+        except AppError as exc:
+            show_error(self, exc)
+            return
+        self.refresh()
+        self.flow.changed(message)
 
     def open(self) -> None:
         selection = self.tree.selection()

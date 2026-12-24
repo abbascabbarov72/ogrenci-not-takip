@@ -1,7 +1,7 @@
 """Öğrenci Not Takip Sistemi - giriş noktası.
 
 Kullanım:
-    python main.py                                    # demo (data/demo.db) + demo hesapları
+    python main.py                                    # demo veritabanı (data/demo.db)
     python main.py --real                             # gerçek veritabanı (data/notlar.db)
     python main.py --demo --db data/demo.db           # demo; var olan veriler korunur
     python main.py --demo --db data/demo.db --reset-demo   # demo verisini sıfırla
@@ -36,7 +36,7 @@ def build_parser() -> argparse.ArgumentParser:
     mode.add_argument(
         "--real",
         action="store_true",
-        help="Gerçek veritabanını (data/notlar.db) açar; demo hesapları gösterilmez",
+        help="Gerçek veritabanını (data/notlar.db) açar",
     )
     parser.add_argument(
         "--reset-demo",
@@ -98,6 +98,16 @@ def prepare_database(args) -> Database:
     return db
 
 
+def bring_to_front(window) -> None:
+    """Pencereyi görünür yapıp öne getirir. Aksi halde tam ekran bir editörden
+    (ör. VS Code) çalıştırılınca arkada kalır ve uygulama açılmamış sanılır."""
+    window.deiconify()
+    window.lift()
+    window.attributes("-topmost", True)
+    window.after(700, lambda: window.attributes("-topmost", False))
+    window.focus_force()
+
+
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     try:
@@ -114,6 +124,7 @@ def main(argv: list[str] | None = None) -> int:
     except Exception:
         db.close()
         raise
+    window.after(100, bring_to_front, window)
     window.mainloop()
     return 0
 

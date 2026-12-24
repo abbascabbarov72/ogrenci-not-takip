@@ -40,7 +40,7 @@ class MessageService:
 
     def _teacher_course_ids(self, teacher_id) -> list[int]:
         rows = self.db.query(
-            "SELECT id FROM courses WHERE teacher_id = ? OR teacher_id IS NULL", (teacher_id,)
+            "SELECT id FROM courses WHERE teacher_id = ?", (teacher_id,)
         )
         return [int(row["id"]) for row in rows]
 
@@ -53,7 +53,7 @@ class MessageService:
                JOIN courses c ON c.id = e.course_id
                JOIN students s ON s.id = e.student_id
                JOIN users u ON u.student_id = s.id
-               WHERE c.teacher_id = ? OR c.teacher_id IS NULL
+               WHERE c.teacher_id = ?
                ORDER BY s.student_no""",
             (teacher_id,),
         )

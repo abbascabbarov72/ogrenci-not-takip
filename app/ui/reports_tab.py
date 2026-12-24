@@ -1,7 +1,8 @@
 """Rapor önizleme ve PDF/CSV dışa aktarma sekmesi."""
 
 import os
-import subprocess
+import shutil
+import subprocess  # nosec B404
 import sys
 import tkinter as tk
 from datetime import date
@@ -89,8 +90,8 @@ class ReportsTab(ttk.Frame):
         )
         ttk.Label(
             export,
-            text="Raporlar varsayılan olarak 'cikti' klasörüne kaydedilir; "
-                 "Excel ile açmak için CSV dosyalarını kullanın.",
+            text="Raporlar varsayılan olarak 'cikti' klasörüne kaydedilir. "
+                 "Excel (xlsx) dosyaları doğrudan Excel/LibreOffice ile açılır.",
             style="CardMuted.TLabel",
         ).grid(row=1, column=0, sticky="w", pady=(2, 10))
         actions = ttk.Frame(export, style="Card.TFrame")
@@ -99,11 +100,15 @@ class ReportsTab(ttk.Frame):
                    command=lambda: self._export_student("pdf")).pack(side="left")
         ttk.Button(actions, text="Öğrenci Karnesi (CSV)",
                    command=lambda: self._export_student("csv")).pack(side="left", padx=(6, 0))
+        ttk.Button(actions, text="Öğrenci Karnesi (Excel)",
+                   command=lambda: self._export_student("xlsx")).pack(side="left", padx=(6, 0))
         ttk.Separator(actions, orient="vertical").pack(side="left", fill="y", padx=16)
         ttk.Button(actions, text="Sınıf Raporu (PDF)",
                    command=lambda: self._export_class("pdf")).pack(side="left")
         ttk.Button(actions, text="Sınıf Raporu (CSV)",
                    command=lambda: self._export_class("csv")).pack(side="left", padx=(6, 0))
+        ttk.Button(actions, text="Sınıf Raporu (Excel)",
+                   command=lambda: self._export_class("xlsx")).pack(side="left", padx=(6, 0))
         ttk.Button(actions, text="Çıktı Klasörünü Aç",
                    command=self._open_export_dir).pack(side="right")
 
@@ -125,11 +130,12 @@ class ReportsTab(ttk.Frame):
         self._update_preview()
 
     def _update_preview(self) -> None:
+        teacher = self.app.scope_teacher()
         try:
             if self.current_student_id is None:
-                text = self.service.class_preview()
+                text = self.service.class_preview(teacher)
             else:
-                text = self.service.student_preview(self.current_student_id)
+                text = self.service.student_preview(self.current_student_id, teacher)
         except AppError as exc:
             show_error(self, exc)
             return
@@ -158,10 +164,9 @@ class ReportsTab(ttk.Frame):
         if not path:
             return
         try:
-            if extension == "pdf":
-                target = self.service.student_pdf(student.id, path)
-            else:
-                target = self.service.student_csv(student.id, path)
+            writers = {"pdf": self.service.student_pdf, "csv": self.service.student_csv,
+                       "xlsx": self.service.student_xlsx}
+            target = writers[extension](student.id, path, self.app.scope_teacher())
         except (AppError, OSError) as exc:
             show_error(self, exc, "Rapor kaydedilemedi")
             return
@@ -181,10 +186,9 @@ class ReportsTab(ttk.Frame):
         if not path:
             return
         try:
-            if extension == "pdf":
-                target = self.service.class_pdf(path)
-            else:
-                target = self.service.class_csv(path)
+            writers = {"pdf": self.service.class_pdf, "csv": self.service.class_csv,
+                       "xlsx": self.service.class_xlsx}
+            target = writers[extension](path, self.app.scope_teacher())
         except (AppError, OSError) as exc:
             show_error(self, exc, "Rapor kaydedilemedi")
             return
@@ -203,20 +207,30 @@ class ReportsTab(ttk.Frame):
         folder.mkdir(parents=True, exist_ok=True)
         try:
             if sys.platform.startswith("win"):
-                os.startfile(str(folder))  # pylint: disable=no-member  # yalnızca Windows
-            elif sys.platform == "darwin":
-                subprocess.Popen(["open", str(folder)])  # pylint: disable=consider-using-with
-            else:
-                subprocess.Popen(["xdg-open", str(folder)])  # pylint: disable=consider-using-with
+                os.startfile(str(folder))  # pylint: disable=no-member  # nosec B606
+                return
+            # Komut tam yoluyla çağrılır; argüman uygulamanın kendi çıktı klasörüdür
+            # (kullanıcı girdisi değil) ve kabuk (shell) kullanılmaz.
+            opener = shutil.which("open" if sys.platform == "darwin" else "xdg-open")
+            if opener is None:
+                raise OSError("Klasörü açacak bir program bulunamadı.")
+            # pylint: disable-next=consider-using-with
+            subprocess.Popen([opener, str(folder)])  # nosec B603
         except OSError as exc:
             show_error(self, exc, "Klasör açılamadı")
 
     # ----------------------------------------------------------------- yenile
     def refresh(self) -> None:
+        teacher = self.app.scope_teacher()
         try:
-            students = self.student_service.list()
-            courses = self.course_service.count()
-            grades = self.grade_service.count()
+            if teacher is not None:
+                students = self.grade_service.students_of_teacher(teacher.id)
+                stats = self.grade_service.teacher_stats(teacher.id)
+                courses, grades = stats["courses"], stats["grades"]
+            else:
+                students = self.student_service.list()
+                courses = self.course_service.count()
+                grades = self.grade_service.count()
         except AppError as exc:
             show_error(self, exc)
             return

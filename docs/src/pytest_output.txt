@@ -1,37 +1,60 @@
 ============================= test session starts =============================
-platform win32 -- Python 3.15.1, pytest-9.2.0, pluggy-1.7.0
-rootdir: C:\Users\SNOW BİLGİSAYAR\Documents\Default Project\ogrenci-not-takip
+platform win32 -- Python 3.12.10, pytest-9.2.0, pluggy-1.7.0
+rootdir: C:\Users\Abbas\OneDrive\Masaüstü\ogrenci-not-takip
 configfile: pytest.ini
 testpaths: tests
-plugins: anyio-4.15.1, platformdirs-4.14.2, cov-7.1.0
-collected 106 items
+plugins: platformdirs-4.14.2, cov-7.1.0
+collected 371 items
 
-tests\test_courses.py ..................                                 [ 16%]
-tests\test_database.py ......                                            [ 22%]
-tests\test_demo_data.py ...                                              [ 25%]
-tests\test_grades.py .......................                             [ 47%]
-tests\test_grading.py ..............................                     [ 75%]
-tests\test_reports.py ........                                           [ 83%]
-tests\test_students.py ..................                                [100%]
+tests\test_attendance.py .............................                   [  7%]
+tests\test_auth.py .....................                                 [ 13%]
+tests\test_boundaries.py ............................................... [ 26%]
+.....................................                                    [ 36%]
+tests\test_courses.py ..................                                 [ 40%]
+tests\test_database.py ......                                            [ 42%]
+tests\test_demo_data.py ................                                 [ 46%]
+tests\test_excel_export.py .....                                         [ 48%]
+tests\test_grade_sheet.py .........                                      [ 50%]
+tests\test_grades.py ............................                        [ 58%]
+tests\test_grading.py ..............................                     [ 66%]
+tests\test_gui.py ...................                                    [ 71%]
+tests\test_integration.py ...                                            [ 72%]
+tests\test_login_view.py ..                                              [ 72%]
+tests\test_messages.py ..........                                        [ 75%]
+tests\test_migration.py .....                                            [ 76%]
+tests\test_performance.py .                                              [ 77%]
+tests\test_registrar.py ...............                                  [ 81%]
+tests\test_reports.py .........                                          [ 83%]
+tests\test_security.py ...........................                       [ 90%]
+tests\test_semesters.py .............                                    [ 94%]
+tests\test_students.py ..................                                [ 99%]
+tests\test_teacher_scope.py ...                                          [100%]
 
 =============================== tests coverage ================================
-_______________ coverage: platform win32, python 3.15.1-final-0 _______________
+______________ coverage: platform win32, python 3.12.10-final-0 _______________
 
-Name                              Stmts   Miss  Cover   Missing
----------------------------------------------------------------
-app\__init__.py                       2      0   100%
-app\config.py                        12      0   100%
-app\database.py                      48      1    98%   58
-app\demo_data.py                     20      0   100%
-app\errors.py                         3      0   100%
-app\grading.py                       41      2    95%   48, 56
-app\models.py                        53      0   100%
-app\services\__init__.py              5      0   100%
-app\services\course_service.py       47      4    91%   49-50, 79-80
-app\services\grade_service.py        96      4    96%   84-85, 93, 154
-app\services\report_service.py      176      5    97%   53, 70, 174, 323, 351
-app\services\student_service.py      49      0   100%
-app\validators.py                    54      2    96%   31, 40
----------------------------------------------------------------
-TOTAL                               606     18    97%
-============================= 106 passed in 5.17s =============================
+Name                                 Stmts   Miss  Cover   Missing
+------------------------------------------------------------------
+app\__init__.py                          2      0   100%
+app\config.py                           18      0   100%
+app\database.py                         97      0   100%
+app\demo_data.py                       185      0   100%
+app\errors.py                            7      0   100%
+app\grading.py                          41      0   100%
+app\models.py                          162      0   100%
+app\services\__init__.py                11      0   100%
+app\services\attendance_service.py      69      0   100%
+app\services\auth_service.py           108      0   100%
+app\services\course_service.py          74      0   100%
+app\services\department_service.py      47      0   100%
+app\services\enrollment_service.py      34      0   100%
+app\services\excel_export.py            46      0   100%
+app\services\grade_service.py          206      0   100%
+app\services\message_service.py         96      0   100%
+app\services\report_service.py         237      0   100%
+app\services\semester_service.py        42      0   100%
+app\services\student_service.py         64      0   100%
+app\validators.py                       85      0   100%
+------------------------------------------------------------------
+TOTAL                                 1631      0   100%
+======================= 371 passed in 162.17s (0:02:42) =======================

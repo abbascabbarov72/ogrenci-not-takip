@@ -56,8 +56,15 @@ class CourseService:
 
     def update(self, course_id, code, name, credit=3, instructor="", semester="",
                teacher_id=None) -> Course:
-        self.get(course_id)
+        current = self.get(course_id)
         values = self._validate(code, name, credit, instructor, semester, teacher_id)
+        if values[4] != current.semester and (
+                self._is_closed(current.semester) or self._is_closed(values[4])):
+            raise ValidationError(
+                "Kapatılmış bir döneme ait ders başka döneme taşınamaz "
+                "(veya kapalı döneme alınamaz).",
+                field="Dönem",
+            )
         try:
             self.db.run(
                 """UPDATE courses
@@ -69,6 +76,12 @@ class CourseService:
         except sqlite3.IntegrityError as exc:
             raise ValidationError(DUPLICATE_CODE, field="Ders kodu") from exc
         return self.get(course_id)
+
+    def _is_closed(self, semester: str) -> bool:
+        if not semester:
+            return False
+        row = self.db.query_one("SELECT closed FROM semesters WHERE name = ?", (semester,))
+        return bool(row and row["closed"])
 
     def delete(self, course_id) -> None:
         affected = self.db.run("DELETE FROM courses WHERE id = ?", (course_id,))
@@ -95,15 +108,18 @@ class CourseService:
             )
         return [Course.from_row(row) for row in rows]
 
-    def semesters(self) -> list[str]:
+    def semesters(self, teacher_id=None) -> list[str]:
+        """Derslerde geçen dönemler; öğretmen verilirse yalnızca onun derslerinden."""
         rows = self.db.query(
-            "SELECT DISTINCT semester FROM courses WHERE semester <> '' ORDER BY semester"
+            """SELECT DISTINCT semester FROM courses
+               WHERE semester <> '' AND (? IS NULL OR teacher_id = ?) ORDER BY semester""",
+            (teacher_id, teacher_id),
         )
         return [row["semester"] for row in rows]
 
     def for_teacher(self, teacher_id, semester: str = "") -> list[Course]:
-        """Öğretmenin dersleri: kendisine atanmış dersler ve henüz sorumlusu olmayanlar."""
-        sql = "SELECT * FROM courses WHERE (teacher_id = ? OR teacher_id IS NULL)"
+        """Yalnızca öğretmene atanmış dersler (None: henüz sorumlusu olmayanlar)."""
+        sql = "SELECT * FROM courses WHERE teacher_id IS ?"
         params: list = [teacher_id]
         if semester:
             sql += " AND semester = ?"

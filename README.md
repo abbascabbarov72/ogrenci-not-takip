@@ -324,7 +324,6 @@ draw.io ile düzenlemek için `docs/mermaid/*.mmd` dosyalarını
 
 - Abbas Jabbarli
 - Salem Abdssalam S Shwaya
-- Mostafa Ayman Atta Khalil Hussein
 
 Ders: **YZM6301 Yazılım Kalitesi**. Kanban panosu:
 [GitHub Projects](https://github.com/users/salem1213345/projects/4).

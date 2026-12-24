@@ -41,7 +41,6 @@ DOC_DATE = "20.12.2026"
 TEAM = (
     "Abbas Jabbarli",
     "Salem Abdssalam S Shwaya",
-    "Mostafa Ayman Atta Khalil Hussein",
 )
 
 BROWSERS = (
